@@ -1,0 +1,24 @@
+apiVersion: theme.halo.run/v1alpha1
+kind: Theme
+metadata:
+  name: Tinye
+spec:
+  displayName: Tinye
+  author:
+    name: Tinsur
+    website: https://www.tinsur.cn
+  description: 浅蓝灰程序员个人博客主题，支持无刷新切换、文章标题共享过渡与高度自定义。
+  homepage: https://www.tinsur.cn
+  logo: /assets/images/avatar.svg
+  settingName: tinye-settings
+  configMapName: tinye-configmap
+  version: 1.0.0
+  requires: ">=2.28.1"
+  customTemplates:
+    page:
+      - name: 关于
+        description: 个人介绍、技术栈、我的项目与联系方式
+        file: page_about.html
+  license:
+    - name: MIT
+      url: https://opensource.org/licenses/MIT

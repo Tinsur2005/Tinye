@@ -1,0 +1,26 @@
+<include src="layout.html" page="categories">
+  <template name="head">
+    <title th:text="|${theme.config.categories.title} · ${site.title}|">文章分类</title>
+    <link rel="canonical" th:if="${theme.config.seo.enable_canonical}" th:href="|${site.url}${site.routes.categoriesUri}|" />
+    <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${theme.config.categories.title}" /></th:block>
+  </template>
+  <header class="page-head container"><div class="page-head-row"><div><h1 th:text="${theme.config.categories.title}">文章分类</h1><p th:text="${theme.config.categories.description}">分类描述</p></div><span class="page-summary" th:text="|共 ${#lists.size(categories)} 个方向|">分类数量</span></div></header>
+  <main class="category-list container" id="main-content" th:with="recentCount=${theme.config.categories.recent_count != null ? theme.config.categories.recent_count : 3}">
+    <div class="empty-state" th:if="${#lists.isEmpty(categories)}" style="margin-top:30px">还没有分类。</div>
+    <section class="category-row" th:classappend="${#strings.isEmpty(category.spec.cover)} ? 'no-cover'" th:each="category : ${categories}" th:if="${category.spec.hideFromList != true}" th:with="categoryPosts=${postFinder.listByCategory(1, recentCount, category.metadata.name).items}">
+      <a class="category-visual" th:if="${!#strings.isEmpty(category.spec.cover)}" th:href="@{${category.status.permalink}}">
+        <img th:src="${category.spec.cover}" th:srcset="|${thumbnail.gen(category.spec.cover, 's')} 400w, ${thumbnail.gen(category.spec.cover, 'm')} 800w|" sizes="(max-width: 600px) 100vw, 250px" th:alt="|${category.spec.displayName}分类封面|" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" />
+      </a>
+      <div class="category-info">
+        <h2><a th:href="@{${category.status.permalink}}" th:text="${category.spec.displayName}">分类名称</a></h2>
+        <p class="category-description" th:text="${#strings.isEmpty(category.spec.description) ? '这个方向下的文章与实践记录。' : category.spec.description}">分类描述</p>
+        <div class="recent-block" th:if="${!#lists.isEmpty(categoryPosts)}">
+          <span class="recent-label">最近文章</span>
+          <ul class="recent-list"><li th:each="post,postStat : ${categoryPosts}" th:if="${postStat.index < recentCount}"><a th:href="@{${post.status.permalink}}" th:text="${post.spec.title}">文章标题</a><time th:if="${post.spec.publishTime != null}" th:text="${#temporals.format(post.spec.publishTime,'yyyy.MM.dd')}">日期</time></li></ul>
+        </div>
+        <a class="view-category" th:href="@{${category.status.permalink}}">查看该分类全部文章 →</a>
+      </div>
+      <a class="category-total" th:href="@{${category.status.permalink}}"><strong th:text="${category.postCount}">0</strong><span>篇</span></a>
+    </section>
+  </main>
+</include>

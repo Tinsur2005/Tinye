@@ -1,0 +1,955 @@
+import Swup from 'swup';
+import SwupHeadPlugin from '@swup/head-plugin';
+import lazyFishRowUrl from '../assets/lazy-fish-row.svg?url&no-inline';
+import lazyFishRowStaticUrl from '../assets/lazy-fish-row-static.svg?url&no-inline';
+import '@fontsource-variable/jost/wght.css';
+import '@fontsource-variable/familjen-grotesk/wght.css';
+import '../css/main.css';
+
+const root = document.documentElement;
+const body = document.body;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const supportsViewTransition = 'startViewTransition' in document;
+let swup = null;
+let pageAbort = null;
+let sharedTitle = null;
+let sharedTitleLink = null;
+let sharedTitleTimer = 0;
+let articleRevealTimer = 0;
+let toastTimer = 0;
+const heightAnimations = new WeakMap();
+const pageLoads = new WeakMap();
+const PAGE_LOADER_DELAY = 180;
+const PAGE_LOADER_MIN_VISIBLE = 260;
+let loaderVisit = null;
+let loaderUsesNativeTransition = false;
+let lazyImageObserver = null;
+const LAZY_ROOT_MARGIN = 320;
+const LAZY_MIN_EDGE = 44;
+
+function animateHeight(element, fromHeight, toHeight, options = {}) {
+  if (!element || reducedMotion.matches) return null;
+  const previous = heightAnimations.get(element);
+  if (previous) previous.cancel();
+  const delta = Math.abs(toHeight - fromHeight);
+  if (delta < 1) {
+    heightAnimations.delete(element);
+    element.classList.remove('is-resizing');
+    return null;
+  }
+  element.classList.add('is-resizing');
+  const duration = options.duration ?? Math.round(400 + Math.min(260, delta * .3));
+  const animation = element.animate(
+    [{ height: `${fromHeight}px` }, { height: `${toHeight}px` }],
+    { duration, delay: options.delay ?? 0, easing: options.easing ?? 'cubic-bezier(.22, 1, .36, 1)' }
+  );
+  heightAnimations.set(element, animation);
+  animation.finished.catch(() => {}).finally(() => {
+    if (heightAnimations.get(element) !== animation) return;
+    heightAnimations.delete(element);
+    element.classList.remove('is-resizing');
+  });
+  return animation;
+}
+
+function animateContentIn(elements, options = {}) {
+  if (reducedMotion.matches) return;
+  const { y = 10, duration = 380, stagger = 34, maxDelay = 180 } = options;
+  [...elements].forEach((element, index) => {
+    if (!element) return;
+    element.animate(
+      [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }],
+      { duration, delay: Math.min(index * stagger, maxDelay), easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+    );
+  });
+}
+
+function createLinkCrossfade(container, groups, fromHeight) {
+  if (!groups || reducedMotion.matches) return;
+  const rect = groups.getBoundingClientRect();
+  const wrapper = document.createElement('div');
+  wrapper.className = `links-body link-crossfade${container.classList.contains('is-filtered') ? ' is-filtered' : ''}`;
+  wrapper.setAttribute('aria-hidden', 'true');
+  Object.assign(wrapper.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${fromHeight}px`, padding: '0', margin: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '70' });
+  const ghost = groups.cloneNode(true);
+  ghost.removeAttribute('data-link-groups');
+  ghost.querySelectorAll('[data-link-group-filter]').forEach(node => node.removeAttribute('data-link-group-filter'));
+  wrapper.append(ghost);
+  document.body.append(wrapper);
+  const animation = wrapper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+  animation.finished.catch(() => {}).finally(() => wrapper.remove());
+}
+
+function createElementCrossfade(element) {
+  if (!element || reducedMotion.matches) return;
+  const rect = element.getBoundingClientRect();
+  const wrapper = document.createElement('div');
+  wrapper.className = 'list-crossfade';
+  wrapper.setAttribute('aria-hidden', 'true');
+  Object.assign(wrapper.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, margin: '0', padding: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '70' });
+  const ghost = element.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.removeAttribute('data-post-list');
+  ghost.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  wrapper.append(ghost);
+  document.body.append(wrapper);
+  const animation = wrapper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+  animation.finished.catch(() => {}).finally(() => wrapper.remove());
+}
+
+function postListShell(list) {
+  return list?.closest('[data-post-list-wrap]') || list;
+}
+
+function postSearchMatches(post, query) {
+  if (!query) return true;
+  return `${post.dataset.search || ''} ${post.textContent}`.toLocaleLowerCase().includes(query);
+}
+
+function refreshPostList(list, mutate, options = {}) {
+  if (!list) return;
+  const shell = postListShell(list);
+  const beforeHeight = shell.getBoundingClientRect().height;
+  if (options.ghost !== false) createElementCrossfade(list);
+  mutate();
+  const posts = [...list.children].filter(node => node.classList.contains('post'));
+  const visible = posts.filter(post => !post.hidden);
+  const empty = shell.querySelector('[data-post-empty]');
+  const showEmpty = Boolean(empty) && options.showEmpty && posts.length > 0 && visible.length === 0;
+  if (empty && options.showEmpty) empty.hidden = !showEmpty;
+  const afterHeight = shell.getBoundingClientRect().height;
+  animateHeight(shell, beforeHeight, afterHeight, { duration: options.duration ?? 460 });
+  const targets = options.animating || (options.ghost !== false ? visible : []);
+  animateContentIn(targets, { y: options.y ?? 10, duration: 360, stagger: 34, maxDelay: 160 });
+  if (showEmpty) animateContentIn([empty], { y: 8, duration: 300 });
+}
+
+function showToast(message, type = '') {
+  const toast = document.getElementById('toast');
+  if (!toast || !message) return;
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.className = `toast is-visible ${type}`;
+  toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3200);
+}
+
+function sameOrigin(url) {
+  try { return new URL(url, location.href).origin === location.origin; } catch { return false; }
+}
+
+function updateThemeButtons() {
+  const dark = root.dataset.theme === 'dark';
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>';
+  const moon = '<path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/>';
+  document.querySelectorAll('.theme-toggle,.morph-theme').forEach(button => {
+    button.setAttribute('aria-label', dark ? '切换浅色模式' : '切换深色模式');
+    let icon = button.querySelector('svg');
+    if (!icon) {
+      icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      icon.setAttribute('class', 'icon'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor'); icon.setAttribute('stroke-width', '1.7'); icon.setAttribute('aria-hidden', 'true');
+      button.append(icon);
+    }
+    icon.innerHTML = dark ? sun : moon;
+  });
+  document.querySelectorAll('.brand-logo[data-light]').forEach(image => {
+    const next = dark && image.dataset.dark ? image.dataset.dark : image.dataset.light;
+    if (next && image.getAttribute('src') !== next) image.src = next;
+  });
+}
+
+function toggleTheme() {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.colorScheme = root.dataset.theme;
+  root.classList.remove('color-scheme-auto', 'color-scheme-light', 'color-scheme-dark');
+  root.classList.add(`color-scheme-${root.dataset.theme}`);
+  try { localStorage.setItem('tinye-theme', root.dataset.theme); } catch { /* storage is optional */ }
+  updateThemeButtons();
+}
+
+function syncActiveNavigation() {
+  const current = location.pathname.replace(/\/$/, '') || '/';
+  document.querySelectorAll('.navbar a[href],.morph-links a[href]').forEach(link => {
+    if (!sameOrigin(link.href)) return;
+    const path = new URL(link.href).pathname.replace(/\/$/, '') || '/';
+    if (link.getAttribute('aria-current') === 'page' && path !== current) link.removeAttribute('aria-current');
+    if (path === current) link.setAttribute('aria-current', 'page');
+  });
+}
+
+function hideUnavailablePluginLinks() {
+  const checks = [
+    { enabled: body.dataset.linksPlugin === 'true', matches: path => path === '/links' || path.startsWith('/links/') },
+    { enabled: body.dataset.portfolioPlugin === 'true', matches: path => path === '/portfolio' || path.startsWith('/portfolio/') },
+  ];
+  document.querySelectorAll('.navbar a[href],.mobile-menu a[href],.morph-links a[href],.footer a[href]').forEach(link => {
+    if (!sameOrigin(link.href)) return;
+    const path = new URL(link.href).pathname;
+    const unavailable = checks.some(check => !check.enabled && check.matches(path));
+    link.hidden = unavailable;
+  });
+}
+
+function initializeHeader() {
+  document.addEventListener('click', event => {
+    const themeButton = event.target.closest('.theme-toggle,.morph-theme');
+    if (themeButton) { event.preventDefault(); toggleTheme(); return; }
+    const menuButton = event.target.closest('.menu-toggle');
+    if (menuButton) {
+      const menu = document.getElementById('mobile-menu');
+      const open = menu?.classList.toggle('is-open') || false;
+      if (open) {
+        document.getElementById('search-panel')?.classList.remove('is-open');
+        document.querySelector('.search-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+      menuButton.setAttribute('aria-expanded', String(open));
+      menuButton.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      return;
+    }
+    if (event.target.closest('.mobile-menu a')) {
+      document.getElementById('mobile-menu')?.classList.remove('is-open');
+      document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+    }
+    const searchButton = event.target.closest('.search-toggle');
+    const mobileSearch = event.target.closest('.mobile-search-link');
+    if (searchButton || mobileSearch) {
+      if (mobileSearch) event.preventDefault();
+      const panel = document.getElementById('search-panel');
+      if (!panel) { showToast('当前页面没有可筛选的文章列表'); return; }
+      const open = mobileSearch ? true : !panel.classList.contains('is-open');
+      panel.classList.toggle('is-open', open);
+      document.querySelector('.search-toggle')?.setAttribute('aria-expanded', String(open));
+      if (open) {
+        document.getElementById('mobile-menu')?.classList.remove('is-open');
+        document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+        window.setTimeout(() => document.getElementById('search-input')?.focus(), 0);
+      }
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      document.getElementById('search-panel')?.classList.remove('is-open');
+      document.querySelector('.search-toggle')?.setAttribute('aria-expanded', 'false');
+      document.getElementById('mobile-menu')?.classList.remove('is-open');
+      document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.getElementById('search-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const query = document.getElementById('search-input')?.value.trim().toLocaleLowerCase() || '';
+    const list = document.querySelector('[data-post-list]');
+    const posts = [...document.querySelectorAll('[data-post-list] .post')];
+    if (!posts.length || !list) { showToast('当前页面没有可筛选的文章'); return; }
+    let count = 0;
+    refreshPostList(list, () => {
+      posts.forEach(post => {
+        const match = postSearchMatches(post, query);
+        post.hidden = !match;
+        if (match) count += 1;
+      });
+    }, { showEmpty: true, ghost: true, duration: 440 });
+    showToast(query ? `当前页找到 ${count} 篇匹配文章` : '已显示当前页全部文章');
+    document.getElementById('main-content')?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    document.getElementById('search-panel')?.classList.remove('is-open');
+  });
+  document.getElementById('back-to-top')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }));
+  window.addEventListener('scroll', () => document.getElementById('back-to-top')?.classList.toggle('is-visible', scrollY > 700), { passive: true });
+  updateThemeButtons();
+}
+
+function initializeNavMorph() {
+  const navbar = document.querySelector('.navbar');
+  if (!navbar || reducedMotion.matches) return;
+  const brand = navbar.querySelector('.brand');
+  const sources = [...navbar.querySelectorAll('.nav-links:not(.nav-links-right) > a,.nav-links-right > a')];
+  if (!brand || !sources.length) return;
+  const outer = document.createElement('div');
+  outer.className = 'navbar-morph';
+  outer.setAttribute('aria-hidden', 'true');
+  outer.inert = true;
+  const surface = document.createElement('div'); surface.className = 'morph-surface'; outer.append(surface);
+  const originalLayer = document.createElement('div'); originalLayer.className = 'morph-original-layer';
+  const originalClone = navbar.cloneNode(true); originalClone.classList.add('morph-original');
+  originalClone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  originalClone.setAttribute('aria-hidden', 'true'); originalClone.inert = true; originalLayer.append(originalClone); outer.append(originalLayer);
+  const capsule = document.createElement('div'); capsule.className = 'morph-capsule'; capsule.setAttribute('aria-hidden', 'true'); capsule.inert = true;
+  const brandLink = document.createElement('a'); brandLink.className = 'morph-brand'; brandLink.href = brand.href; brandLink.innerHTML = brand.innerHTML; brandLink.setAttribute('aria-label', brand.getAttribute('aria-label') || '博客首页'); capsule.append(brandLink);
+  const links = document.createElement('div'); links.className = 'morph-links';
+  sources.forEach(source => { const link = document.createElement('a'); link.href = source.href; link.textContent = source.textContent.trim(); links.append(link); });
+  capsule.append(links);
+  if (document.querySelector('.theme-toggle')) { const toggle = document.createElement('button'); toggle.className = 'morph-theme'; toggle.type = 'button'; capsule.append(toggle); }
+  outer.append(capsule); body.append(outer);
+  let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false;
+  const start = 36, end = 150;
+  function measure() { const rect = navbar.getBoundingClientRect(); baseTop = rect.top + scrollY; baseWidth = rect.width; baseHeight = rect.height; targetWidth = capsule.offsetWidth; targetHeight = capsule.offsetHeight; }
+  function update() {
+    ticking = false;
+    const y = scrollY;
+    if (y <= start) {
+      outer.classList.remove('is-active'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
+      navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false; return;
+    }
+    outer.classList.add('is-active'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
+    navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
+    const raw = Math.min(1, Math.max(0, (y - start) / (end - start)));
+    const eased = raw * raw * (3 - 2 * raw);
+    const width = baseWidth + (targetWidth - baseWidth) * eased;
+    const height = baseHeight + (targetHeight - baseHeight) * eased;
+    const top = (baseTop - start) + ((innerWidth <= 600 ? 10 : 14) - (baseTop - start)) * eased;
+    Object.assign(outer.style, { width: `${width}px`, height: `${height}px`, top: `${top}px`, left: `${(document.documentElement.clientWidth - width) / 2}px`, borderRadius: `${eased * height / 2}px` });
+    surface.style.opacity = String(Math.min(1, raw * 3));
+    originalLayer.style.opacity = String(Math.max(0, 1 - raw * 3));
+    originalLayer.style.transform = `scale(${1 - eased * .035})`;
+    originalLayer.inert = raw >= .22;
+    capsule.style.opacity = String(Math.min(1, Math.max(0, (raw - .18) / .4)));
+    capsule.style.transform = `translate(-50%,-50%) translateY(${(1 - eased) * 6}px)`;
+    capsule.inert = raw <= .4; capsule.setAttribute('aria-hidden', String(raw <= .4));
+  }
+  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  measure(); update(); updateThemeButtons(); hideUnavailablePluginLinks();
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', () => { measure(); request(); }, { passive: true });
+  document.fonts?.ready.then(() => { measure(); request(); });
+}
+
+function generateToc(signal) {
+  const toc = document.getElementById('article-toc');
+  const article = document.getElementById('article-content');
+  if (!toc || !article) return;
+  const headings = [...article.querySelectorAll('h2,h3')].filter(heading => !heading.closest('.comments-section'));
+  toc.replaceChildren();
+  if (!headings.length) { toc.closest('.widget')?.setAttribute('hidden', ''); return; }
+  const links = headings.map((heading, index) => {
+    if (!heading.id) heading.id = `section-${index + 1}`;
+    const link = document.createElement('a'); link.href = `#${heading.id}`; link.textContent = heading.textContent.trim(); link.className = heading.tagName === 'H3' ? 'level-3' : '';
+    toc.append(link); return link;
+  });
+  const setActive = id => links.forEach(link => link.classList.toggle('is-active', link.hash === `#${id}`));
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (visible) setActive(visible.target.id);
+    }, { rootMargin: '-12% 0px -70% 0px', threshold: [0, 1] });
+    headings.forEach(heading => observer.observe(heading));
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  }
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  const area = document.createElement('textarea'); area.value = text; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area); area.select();
+  const copied = document.execCommand('copy'); area.remove(); if (!copied) throw new Error('copy failed');
+}
+
+function initializePopularPosts(signal) {
+  document.querySelectorAll('[data-hot-posts]').forEach(async (widget) => {
+    const list = widget.querySelector('.hot-list');
+    if (!list || !widget.getClientRects().length) return;
+    try {
+      const posts = [];
+      let page = 1;
+      let hasNext = true;
+      while (hasNext) {
+        const response = await fetch(`/apis/api.content.halo.run/v1alpha1/posts?page=${page}&size=100`, {
+          headers: { Accept: 'application/json' },
+          credentials: 'same-origin',
+          signal
+        });
+        if (!response.ok) throw new Error(`Post API ${response.status}`);
+        const data = await response.json();
+        posts.push(...(Array.isArray(data.items) ? data.items : []));
+        hasNext = data.hasNext === true && page < Number(data.totalPages || page);
+        page += 1;
+      }
+      if (signal.aborted) return;
+      const count = Math.max(1, Number(widget.dataset.count || 5));
+      const showViews = widget.dataset.showViews === 'true';
+      const popular = posts
+        .filter((post) => post?.status?.permalink && post?.spec?.title)
+        .sort((a, b) => Number(b.stats?.visit || 0) - Number(a.stats?.visit || 0))
+        .slice(0, count);
+      list.replaceChildren();
+      if (!popular.length) {
+        const empty = document.createElement('li');
+        empty.className = 'muted';
+        empty.textContent = '暂无公开文章。';
+        list.append(empty);
+        return;
+      }
+      popular.forEach((post) => {
+        const item = document.createElement('li');
+        item.className = 'hot-item';
+        const link = document.createElement('a');
+        link.href = post.status.permalink;
+        link.textContent = post.spec.title;
+        item.append(link);
+        if (showViews) {
+          const views = document.createElement('span');
+          views.className = 'hot-date';
+          views.textContent = `${Number(post.stats?.visit || 0)} 次阅读`;
+          item.append(views);
+        }
+        list.append(item);
+      });
+    } catch (error) {
+      if (error.name === 'AbortError' || signal.aborted) return;
+      list.replaceChildren();
+      const failure = document.createElement('li');
+      failure.className = 'muted';
+      failure.textContent = '暂时无法读取热门文章。';
+      list.append(failure);
+    }
+  });
+}
+
+function enhanceArticle(signal) {
+  const article = document.getElementById('article-content');
+  if (!article) return;
+  article.querySelectorAll('table').forEach(table => {
+    if (table.parentElement?.classList.contains('table-wrap') || table.closest('.halo-table-wrapper')) return;
+    const wrap = document.createElement('div'); wrap.className = 'table-wrap'; table.before(wrap); wrap.append(table);
+  });
+  article.querySelectorAll('pre').forEach(pre => {
+    const language = pre.querySelector('code')?.className.match(/language-([\w-]+)/)?.[1] || 'code';
+    pre.dataset.language = language;
+    if (article.dataset.enableCopy === 'true' && !pre.querySelector(':scope > .copy-button')) {
+      const button = document.createElement('button'); button.className = 'copy-button'; button.type = 'button'; button.textContent = '复制代码';
+      button.addEventListener('click', async () => {
+        try { await copyText(pre.querySelector('code')?.textContent || pre.textContent); button.textContent = '已复制'; showToast('代码已复制'); setTimeout(() => { button.textContent = '复制代码'; }, 1800); }
+        catch { showToast('复制失败，请手动选择代码'); }
+      }, { signal }); pre.append(button);
+    }
+  });
+  article.querySelectorAll('a[href]').forEach(link => {
+    if (!sameOrigin(link.href)) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+  });
+  generateToc(signal);
+  const main = article.closest('[data-progress]');
+  const progress = document.getElementById('reading-progress');
+  if (main?.dataset.progress === 'true' && progress) {
+    progress.hidden = false;
+    const update = () => {
+      const rect = article.getBoundingClientRect();
+      const total = Math.max(1, article.offsetHeight - innerHeight * .65);
+      const current = Math.min(total, Math.max(0, -rect.top + innerHeight * .18));
+      progress.style.width = `${current / total * 100}%`;
+    };
+    window.addEventListener('scroll', update, { passive: true, signal }); window.addEventListener('resize', update, { passive: true, signal }); update();
+  }
+}
+
+function initializeCommentScripts(container, isNavigation) {
+  if (!isNavigation) return;
+  container.querySelectorAll('.comments-section script').forEach(script => {
+    if (script.src && [...document.scripts].some(item => item !== script && item.src === script.src)) { script.remove(); return; }
+    const replacement = document.createElement('script');
+    for (const { name, value } of script.attributes) replacement.setAttribute(name, value);
+    replacement.textContent = script.textContent;
+    script.replaceWith(replacement);
+  });
+}
+
+function initializeApplicationForm() {
+  const form = document.getElementById('link-application-form');
+  const params = new URLSearchParams(location.search);
+  const applied = params.get('applied');
+  if (applied) {
+    const message = params.get('message') || (applied === 'success' ? '申请已提交，请等待站长审核。' : applied === 'disabled' ? '友链申请暂未开放。' : '提交未完成，请检查填写内容。');
+    showToast(message, applied === 'success' ? 'success' : 'error');
+    const target = document.querySelector('[data-application-message]'); if (target) { target.textContent = message; target.className = `form-message ${applied === 'success' ? 'success' : 'error'}`; }
+  }
+  document.querySelector('[data-captcha-refresh]')?.addEventListener('click', () => {
+    const image = document.querySelector('[data-captcha-image]'); if (image) image.src = `/links/apply/captcha?t=${Date.now()}`;
+  });
+  if (!form) return;
+  form.addEventListener('submit', async event => {
+    if (!window.fetch || !form.checkValidity()) return;
+    event.preventDefault();
+    const submit = form.querySelector('[type="submit"]'); const message = form.querySelector('[data-application-message]');
+    submit.disabled = true; submit.textContent = '正在提交…'; if (message) message.textContent = '正在提交，请不要重复操作。';
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (swup) swup.navigate(response.url); else location.assign(response.url);
+    } catch {
+      submit.disabled = false; submit.textContent = '提交申请';
+      if (message) { message.textContent = '提交结果未确认，请刷新页面核对后再操作，避免重复提交。'; message.className = 'form-message error'; }
+    }
+  });
+}
+
+const codeTokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g;
+
+function highlightHeroCodeLine(target) {
+  const text = target.textContent || '';
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  if (trimmed.startsWith('//') || trimmed.startsWith('#')) {
+    const comment = document.createElement('span'); comment.className = 'code-comment'; comment.textContent = text;
+    target.replaceChildren(comment); return;
+  }
+  const fragment = document.createDocumentFragment();
+  let last = 0; let match; codeTokenPattern.lastIndex = 0;
+  while ((match = codeTokenPattern.exec(text)) !== null) {
+    if (match.index > last) fragment.append(text.slice(last, match.index));
+    const token = document.createElement('span');
+    if (match[1]) {
+      token.className = match[2] ? 'code-key' : 'code-string';
+      token.textContent = match[1];
+      fragment.append(token);
+      if (match[2]) fragment.append(match[2]);
+    } else {
+      token.className = 'code-value';
+      token.textContent = match[0];
+      fragment.append(token);
+    }
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) fragment.append(text.slice(last));
+  target.replaceChildren(fragment);
+}
+
+function enhanceHeroCode() {
+  document.querySelectorAll('.code-window .code-line .code-text').forEach(highlightHeroCodeLine);
+}
+
+function lazyImagesEnabled() {
+  return body.dataset.imageLazy !== 'false';
+}
+
+function isLazyImageTarget(img) {
+  if (!(img instanceof HTMLImageElement)) return false;
+  if (img.matches('.brand-logo,.beian-link img,[data-captcha-image],.captcha-image img,[data-no-lazy]')) return false;
+  if (img.closest('[data-no-lazy],.page-loading')) return false;
+  const rect = img.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0 && Math.max(rect.width, rect.height) < LAZY_MIN_EDGE) return false;
+  return true;
+}
+
+function lazyNeedsFluidBox(img) {
+  if (!img.closest('.article-body .halo-content') && !img.matches('.article-body > img.article-cover')) return false;
+  if (img.hasAttribute('width') || img.hasAttribute('height') || img.style.width || img.style.height || img.style.aspectRatio) return false;
+  return img.getBoundingClientRect().height < 2;
+}
+
+function lazyPlaceholderUrl() {
+  return reducedMotion.matches ? lazyFishRowStaticUrl : lazyFishRowUrl;
+}
+
+function createLazyImageObserver(signal) {
+  lazyImageObserver?.disconnect();
+  lazyImageObserver = null;
+  if (!('IntersectionObserver' in window)) return;
+  lazyImageObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) loadLazyImage(entry.target, signal);
+    });
+  }, { rootMargin: `${LAZY_ROOT_MARGIN}px 0px`, threshold: 0 });
+}
+
+function finishLazyImage(img) {
+  if (!img) return;
+  const wasPending = img.classList.contains('lazy-media-pending');
+  img.dataset.lazyState = 'done';
+  lazyImageObserver?.unobserve(img);
+  img.classList.remove('lazy-media-pending', 'lazy-media-fluid', 'lazy-media-failed');
+  if (!wasPending || reducedMotion.matches) return;
+  img.classList.remove('lazy-media-reveal');
+  void img.offsetWidth;
+  img.classList.add('lazy-media-reveal');
+  window.setTimeout(() => img.classList.remove('lazy-media-reveal'), 460);
+}
+
+function failLazyImage(img) {
+  if (!img) return;
+  img.dataset.lazyState = 'failed';
+  lazyImageObserver?.unobserve(img);
+  const source = img.dataset.lazySrc || '';
+  const srcset = img.dataset.lazySrcset || '';
+  delete img.dataset.lazySrc;
+  delete img.dataset.lazySrcset;
+  img.classList.remove('lazy-media-pending', 'lazy-media-fluid', 'lazy-media-reveal');
+  img.classList.add('lazy-media-failed');
+  if (srcset) img.setAttribute('srcset', srcset);
+  if (source) img.setAttribute('src', source);
+  else if (srcset) img.removeAttribute('src');
+}
+
+function loadLazyImage(img, signal) {
+  if (!img || img.dataset.lazyState !== 'deferred') return;
+  const source = img.dataset.lazySrc || '';
+  const srcset = img.dataset.lazySrcset || '';
+  img.dataset.lazyState = 'loading';
+  lazyImageObserver?.unobserve(img);
+  const loader = new Image();
+  if (img.hasAttribute('sizes')) loader.sizes = img.getAttribute('sizes');
+  if (srcset) loader.srcset = srcset;
+  loader.decoding = 'async';
+  let finished = false;
+  const fail = () => {
+    if (finished || signal?.aborted || img.dataset.lazyState !== 'loading') return;
+    finished = true;
+    failLazyImage(img);
+  };
+  const complete = async () => {
+    if (finished || signal?.aborted || img.dataset.lazyState !== 'loading') return;
+    finished = true;
+    try { await loader.decode?.(); } catch { /* decode is best-effort */ }
+    if (signal?.aborted || img.dataset.lazyState !== 'loading') return;
+    delete img.dataset.lazySrc;
+    delete img.dataset.lazySrcset;
+    img.loading = 'eager';
+    if (srcset) img.setAttribute('srcset', srcset);
+    if (source) img.setAttribute('src', source);
+    else if (srcset) img.removeAttribute('src');
+    try { await img.decode?.(); } catch { /* decode is best-effort */ }
+    if (signal?.aborted || img.dataset.lazyState !== 'loading') return;
+    finishLazyImage(img);
+  };
+  loader.addEventListener('load', complete, { once: true });
+  loader.addEventListener('error', fail, { once: true });
+  if (source) loader.src = source;
+  else if (srcset) loader.srcset = srcset;
+  if (loader.complete && loader.naturalWidth > 0) complete();
+  else if (loader.complete) window.setTimeout(() => { if (!finished && loader.complete && loader.naturalWidth === 0) fail(); }, 0);
+}
+
+function prepareLazyImage(img, signal) {
+  if (!isLazyImageTarget(img) || img.dataset.lazyReady === 'true') return;
+  img.dataset.lazyReady = 'true';
+  if (img.complete && img.naturalWidth > 0) {
+    img.classList.remove('lazy-media-pending', 'lazy-media-fluid');
+    return;
+  }
+  const source = img.getAttribute('src');
+  const srcset = img.getAttribute('srcset');
+  if (!source && !srcset) return;
+  if (lazyNeedsFluidBox(img)) img.classList.add('lazy-media-fluid');
+  img.classList.add('lazy-media-pending');
+  img.dataset.lazyState = 'deferred';
+  img.dataset.lazySrc = source || '';
+  if (srcset) img.dataset.lazySrcset = srcset;
+  img.removeAttribute('srcset');
+  img.loading = 'eager';
+  img.setAttribute('src', lazyPlaceholderUrl());
+  const rect = img.getBoundingClientRect();
+  const hasBox = rect.width > 0 && rect.height > 0;
+  const nearViewport = hasBox && rect.top < innerHeight + LAZY_ROOT_MARGIN && rect.bottom > -LAZY_ROOT_MARGIN;
+  if (nearViewport) {
+    loadLazyImage(img, signal);
+    return;
+  }
+  if (lazyImageObserver) lazyImageObserver.observe(img);
+  else loadLazyImage(img, signal);
+}
+
+function disableLazyImages() {
+  lazyImageObserver?.disconnect();
+  lazyImageObserver = null;
+  document.querySelectorAll('img').forEach(img => {
+    const source = img.dataset.lazySrc || '';
+    const srcset = img.dataset.lazySrcset || '';
+    if ((img.dataset.lazyState === 'deferred' || img.dataset.lazyState === 'loading') && (source || srcset)) {
+      if (srcset) img.setAttribute('srcset', srcset);
+      if (source) img.setAttribute('src', source);
+    }
+    delete img.dataset.lazySrc;
+    delete img.dataset.lazySrcset;
+    img.classList.remove('lazy-media-pending', 'lazy-media-fluid', 'lazy-media-reveal', 'lazy-media-failed');
+    delete img.dataset.lazyState;
+    delete img.dataset.lazyReady;
+    if (img.loading === 'lazy') img.loading = 'eager';
+  });
+}
+
+function setupLazyImages(signal) {
+  if (!lazyImagesEnabled()) {
+    disableLazyImages();
+    return;
+  }
+  createLazyImageObserver(signal);
+  document.querySelectorAll('img').forEach(img => prepareLazyImage(img, signal));
+}
+
+function observeLazyImages(nodes, signal) {
+  if (!lazyImagesEnabled()) return;
+  nodes.forEach(node => {
+    if (node instanceof HTMLImageElement) prepareLazyImage(node, signal);
+    else node.querySelectorAll?.('img').forEach(img => prepareLazyImage(img, signal));
+  });
+}
+
+function initializePage(isNavigation = false) {
+  pageAbort?.abort(); pageAbort = new AbortController();
+  const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
+  enhanceHeroCode();
+  enhanceArticle(pageAbort.signal);
+  initializePopularPosts(pageAbort.signal);
+  initializeApplicationForm();
+  setupLazyImages(pageAbort.signal);
+  initializeCommentScripts(document.getElementById('swup'), isNavigation);
+  syncActiveNavigation(); hideUnavailablePluginLinks(); updateThemeButtons();
+  document.dispatchEvent(new CustomEvent('tinye:page:view', { detail: { page: document.getElementById('swup')?.dataset.page, navigation: isNavigation } }));
+}
+
+function clearSharedTitle() {
+  root.classList.remove('is-post-transition');
+  if (sharedTitleLink) { sharedTitleLink.style.viewTransitionName = ''; sharedTitleLink = null; }
+  clearTimeout(sharedTitleTimer);
+}
+
+function captureSharedTitle(link) {
+  clearSharedTitle();
+  sharedTitle = null;
+  if (body.dataset.titleTransition !== 'true' || reducedMotion.matches || !sameOrigin(link.href)) return;
+  const rect = link.getBoundingClientRect(); const style = getComputedStyle(link);
+  sharedTitle = { text: link.textContent, rect, font: style.font, color: style.color, letterSpacing: style.letterSpacing };
+  if (supportsViewTransition && swup?.options.native) {
+    // 旧页面的标题立即携带 post-title 名称，新页面的 .article-title 在过渡结束前保持同名
+    sharedTitleLink = link;
+    link.style.viewTransitionName = 'post-title';
+    root.classList.add('is-post-transition');
+  }
+}
+
+function scheduleArticleReveal() {
+  root.classList.add('article-entering', 'article-revealing');
+  clearTimeout(articleRevealTimer);
+  articleRevealTimer = window.setTimeout(() => root.classList.remove('article-entering', 'article-revealing'), 820);
+}
+
+function finishSharedTitle() {
+  const state = sharedTitle; const target = document.querySelector('.article-title-text');
+  if (!state || !target) { clearSharedTitle(); sharedTitle = null; root.classList.remove('article-entering', 'article-revealing'); return; }
+  if (supportsViewTransition && swup?.options.native) {
+    // 原生 View Transition 在新快照拍摄期间仍需要 html 上的 is-post-transition 与旧链接上的名称，清理推迟到 visit:end
+    root.classList.add('article-entering');
+    root.classList.remove('article-revealing');
+    clearTimeout(sharedTitleTimer);
+    sharedTitleTimer = window.setTimeout(completeSharedTitle, 2500);
+    return;
+  }
+  sharedTitle = null;
+  clearSharedTitle();
+  const targetRect = target.getBoundingClientRect();
+  const clone = document.createElement('div');
+  clone.textContent = state.text;
+  Object.assign(clone.style, { position: 'fixed', left: `${state.rect.left}px`, top: `${state.rect.top}px`, width: `${state.rect.width}px`, margin: '0', font: state.font, color: state.color, letterSpacing: state.letterSpacing, zIndex: '200', pointerEvents: 'none', transformOrigin: 'top left', lineHeight: '1.4' });
+  target.style.opacity = '0'; body.append(clone);
+  const dx = targetRect.left - state.rect.left, dy = targetRect.top - state.rect.top, scale = targetRect.width / Math.max(1, state.rect.width);
+  const animation = clone.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px,${dy}px) scale(${scale})` }], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+  animation.finished.catch(() => {}).finally(() => { clone.remove(); target.style.opacity = ''; scheduleArticleReveal(); });
+}
+
+function completeSharedTitle() {
+  const nativeMorph = Boolean(sharedTitle) && root.classList.contains('is-post-transition');
+  const target = document.querySelector('.article-title-text');
+  clearSharedTitle();
+  sharedTitle = null;
+  if (!nativeMorph || !target) return;
+  scheduleArticleReveal();
+}
+
+function cancelSharedTitle() {
+  clearSharedTitle();
+  sharedTitle = null;
+  clearTimeout(articleRevealTimer);
+  root.classList.remove('article-entering', 'article-revealing');
+}
+
+function applyLinkGroupFilter(container, group, href) {
+  const groups = container.querySelector('[data-link-groups]');
+  const activeButton = container.querySelector('[data-link-group-filter].is-active');
+  if ((activeButton?.dataset.linkGroupFilter || '') === group) return;
+  const fromHeight = groups ? groups.getBoundingClientRect().height : 0;
+  createLinkCrossfade(container, groups, fromHeight);
+  container.classList.toggle('is-filtered', Boolean(group));
+  container.querySelectorAll('[data-link-group-filter]').forEach(button => {
+    button.classList.toggle('is-active', (button.dataset.linkGroupFilter || '') === group);
+  });
+  let visible = 0;
+  container.querySelectorAll('[data-link-group]').forEach(section => {
+    const show = !group || section.dataset.linkGroup === group;
+    section.hidden = !show;
+    if (show) visible += 1;
+  });
+  const empty = container.querySelector('[data-link-empty]');
+  if (empty) empty.hidden = visible > 0;
+  if (groups) {
+    const toHeight = groups.getBoundingClientRect().height;
+    animateHeight(groups, fromHeight, toHeight);
+    animateContentIn([...groups.querySelectorAll('[data-link-group]')].filter(section => !section.hidden), { y: 12, duration: 420, stagger: 70, maxDelay: 140 });
+  }
+  if (empty && !empty.hidden) animateContentIn([empty], { y: 6, duration: 280 });
+  if (!href) return;
+  try {
+    const next = new URL(href, location.href);
+    const url = next.pathname + next.search;
+    const state = { ...(history.state || {}), url };
+    history.replaceState(state, '', href);
+  } catch { /* history is optional */ }
+}
+
+async function loadMore(button) {
+  if (button.disabled) return;
+  const nextUrl = button.dataset.nextUrl || button.href;
+  const list = document.querySelector('[data-post-list]');
+  if (!list || !nextUrl) return;
+  button.disabled = true; const original = button.textContent; button.textContent = '正在加载…';
+  const status = document.querySelector('[data-load-status]'); if (status) status.textContent = '';
+  try {
+    const response = await fetch(nextUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const html = await response.text(); const doc = new DOMParser().parseFromString(html, 'text/html');
+    const incoming = [...(doc.querySelector('[data-post-list]')?.children || [])];
+    if (!incoming.length) throw new Error('empty page');
+    const shell = postListShell(list);
+    const beforeHeight = shell.getBoundingClientRect().height;
+    const query = document.getElementById('search-input')?.value.trim().toLocaleLowerCase() || '';
+    const added = incoming.map(item => { const node = document.importNode(item, true); list.append(node); return node; });
+    const visibleAdded = [];
+    added.forEach(post => {
+      const isPost = post.classList.contains('post');
+      const match = !isPost || postSearchMatches(post, query);
+      post.hidden = !match;
+      if (match) visibleAdded.push(post);
+    });
+    observeLazyImages(added, pageAbort.signal);
+    const empty = shell.querySelector('[data-post-empty]');
+    if (empty && visibleAdded.length) empty.hidden = true;
+    const afterHeight = shell.getBoundingClientRect().height;
+    animateHeight(shell, beforeHeight, afterHeight, { duration: 520 });
+    animateContentIn(visibleAdded, { y: 14, duration: 420, stagger: 50, maxDelay: 180 });
+    const next = doc.querySelector('[data-load-more]');
+    if (next?.dataset.nextUrl) { button.dataset.nextUrl = next.dataset.nextUrl; button.href = next.href; button.disabled = false; button.textContent = original; }
+    else { button.remove(); if (status) status.textContent = '已显示全部文章'; }
+    document.dispatchEvent(new CustomEvent('tinye:content:appended', { detail: { count: incoming.length } }));
+  } catch {
+    button.disabled = false; button.textContent = original;
+    if (status) status.innerHTML = '加载失败，请稍后重试。';
+  }
+}
+
+function showPageLoader() {
+  const loader = document.getElementById('page-loading');
+  if (!loader) return;
+  loader.hidden = false;
+  loader.setAttribute('aria-hidden', 'false');
+  void loader.offsetWidth;
+  loader.classList.add('is-visible');
+}
+
+function hidePageLoaderInstant() {
+  const loader = document.getElementById('page-loading');
+  if (!loader) return;
+  loader.hidden = true;
+  loader.classList.remove('is-visible');
+  loader.setAttribute('aria-hidden', 'true');
+}
+
+function cleanupPageLoader() {
+  const loader = document.getElementById('page-loading');
+  if (loader) {
+    loader.hidden = false;
+    loader.classList.remove('is-visible');
+    loader.setAttribute('aria-hidden', 'true');
+  }
+  root.classList.remove('is-slow-loading');
+  loaderVisit = null;
+  loaderUsesNativeTransition = false;
+}
+
+async function waitForSlowPage(visit) {
+  for (let attempt = 0; attempt < 4 && !pageLoads.has(visit); attempt += 1) await Promise.resolve();
+  const request = pageLoads.get(visit);
+  if (!request) return;
+  let settled = false;
+  const outcome = request.then(() => { settled = true; return 'ok'; }, () => { settled = true; return 'error'; });
+  const first = await Promise.race([outcome, new Promise(resolve => setTimeout(() => resolve('slow'), PAGE_LOADER_DELAY))]);
+  if (first !== 'slow' || settled || visit.done || visit.ignored || !swup || swup.visit !== visit) return;
+  loaderVisit = visit;
+  loaderUsesNativeTransition = Boolean(swup.options.native && supportsViewTransition && visit.animation?.animate !== false);
+  root.classList.add('is-slow-loading');
+  showPageLoader();
+  const shownAt = performance.now();
+  const result = await outcome;
+  const remaining = PAGE_LOADER_MIN_VISIBLE - (performance.now() - shownAt);
+  if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+  if (!swup || swup.visit !== visit || visit.done || visit.ignored) return;
+  if (result === 'error') cleanupPageLoader();
+}
+
+function initializeSwup() {
+  if (body.dataset.swupEnabled !== 'true') return;
+  swup = new Swup({
+    containers: ['#swup'],
+    native: supportsViewTransition && !reducedMotion.matches,
+    animationSelector: false,
+    plugins: [new SwupHeadPlugin({ persistAssets: true, awaitAssets: true })],
+  });
+  window.tinyeSwup = swup;
+  swup.hooks.replace('page:load', (visit, args, defaultHandler) => {
+    const request = defaultHandler(visit, args);
+    pageLoads.set(visit, request);
+    return request;
+  });
+  swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
+    // 旧页面快照已经固定为当前目光所及的视口；这里只让新页面无动画回到顶部，避免出现跨整页的滑动。
+    const previousBehavior = root.style.scrollBehavior;
+    root.classList.add('is-instant-scroll');
+    root.style.scrollBehavior = 'auto';
+    try { return defaultHandler(visit, args); }
+    finally {
+      root.style.scrollBehavior = previousBehavior;
+      root.classList.remove('is-instant-scroll');
+    }
+  });
+  swup.hooks.before('visit:transition', async visit => { await waitForSlowPage(visit); });
+  swup.hooks.on('page:view', () => {
+    if (loaderVisit && loaderUsesNativeTransition) hidePageLoaderInstant();
+    initializePage(true);
+    finishSharedTitle();
+  });
+  swup.hooks.on('visit:end', () => { completeSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:start', () => { document.getElementById('mobile-menu')?.classList.remove('is-open'); });
+}
+
+if (body.dataset.preload === 'true') {
+  const prefetched = new Set();
+  document.addEventListener('pointerover', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || !sameOrigin(link.href) || link.target || link.download || link.hasAttribute('data-no-swup') || prefetched.has(link.href)) return;
+    prefetched.add(link.href); const prefetch = document.createElement('link'); prefetch.rel = 'prefetch'; prefetch.href = link.href; document.head.append(prefetch);
+  }, { passive: true });
+}
+
+document.addEventListener('click', event => {
+  const groupFilter = event.target.closest('[data-link-group-filter]');
+  if (groupFilter) {
+    const linksPage = groupFilter.closest('.links-body');
+    if (linksPage) {
+      event.preventDefault();
+      applyLinkGroupFilter(linksPage, groupFilter.dataset.linkGroupFilter || '', groupFilter.getAttribute('href'));
+      return;
+    }
+  }
+  const titleLink = event.target.closest('a[data-post-title]')
+    || event.target.closest('a.post-cover, a.read-more')?.closest('.post')?.querySelector('a[data-post-title]');
+  if (titleLink) captureSharedTitle(titleLink);
+  const more = event.target.closest('[data-load-more]'); if (more) { event.preventDefault(); loadMore(more); }
+});
+
+initializeHeader();
+initializeNavMorph();
+initializeSwup();
+initializePage(false);

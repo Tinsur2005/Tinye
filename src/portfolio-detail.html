@@ -1,0 +1,17 @@
+<include src="layout.html" page="portfolio-detail">
+  <template name="head">
+    <title th:text="|${title} · ${site.title}|">项目详情</title>
+    <link rel="canonical" th:if="${theme.config.seo.enable_canonical}" th:href="|${site.url}/portfolio/${project.slug}|" />
+    <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="article" /><meta property="og:title" th:content="${title}" /><meta property="og:description" th:content="${description}" /><meta property="og:image" th:if="${!#strings.isEmpty(project.cover)}" th:content="${project.cover}" /></th:block>
+  </template>
+  <main class="archive-view container" id="main-content">
+    <nav class="breadcrumb" aria-label="面包屑导航"><a href="/portfolio">项目作品</a><span>/</span><span th:text="${project.title}">项目</span></nav>
+    <article class="article-body">
+      <header class="article-hero" style="padding-bottom:30px"><h1 class="article-title" th:text="${project.title}">项目标题</h1><p class="article-deck" th:text="${project.summary}">项目简介</p><div class="project-meta" style="margin-top:20px"><span class="project-chip" th:text="${project.platform != null ? (platformLabels[project.platform] ?: project.platform) : 'other'}">平台</span><span class="project-chip" th:text="${project.type != null ? (typeLabels[project.type] ?: project.type) : 'other'}">类型</span><span class="project-chip" th:if="${project.featured}">推荐</span></div><div class="hero-actions"><a class="button button-primary" th:if="${!#strings.isEmpty(project.repoUrl)}" th:href="${project.repoUrl}" target="_blank" rel="noopener">查看仓库</a><a class="button button-ghost" th:if="${!#strings.isEmpty(project.demoUrl)}" th:href="${project.demoUrl}" target="_blank" rel="noopener">在线演示</a><a class="button button-ghost" th:if="${!#strings.isEmpty(project.docsUrl)}" th:href="${project.docsUrl}" target="_blank" rel="noopener">项目文档</a></div></header>
+      <img class="article-cover" th:if="${!#strings.isEmpty(project.cover)}" th:src="${project.cover}" th:srcset="|${thumbnail.gen(project.cover, 'm')} 800w, ${thumbnail.gen(project.cover, 'l')} 1200w|" sizes="(max-width: 900px) 100vw, 900px" th:alt="${project.title}" />
+      <div class="project-tech"><a th:each="stack : ${project.techStacks}" th:href="@{/portfolio(tag=${stack})}" th:text="${stack}">Java</a><a th:each="tag : ${project.tags}" th:href="@{/portfolio(tag=${tag})}" th:text="|# ${tag}|">标签</a></div>
+      <section class="repository-snapshot" th:if="${project.repository != null}"><h2>仓库信息</h2><dl><div><dt>关注</dt><dd th:text="|${project.repository.stars} Stars / ${project.repository.forks} Forks|"></dd></div><div><dt>维护状态</dt><dd th:text="${project.repository.archived ? '已归档' : '未归档'}"></dd></div><div th:if="${project.repository.language != null}"><dt>主要语言</dt><dd th:text="${project.repository.language}"></dd></div><div th:if="${project.repository.license != null}"><dt>开源协议</dt><dd th:text="${project.repository.license}"></dd></div><div th:if="${project.repository.pushedAt != null}"><dt>最近推送</dt><dd th:text="${project.repository.pushedAt}"></dd></div></dl><p class="muted">以上为同步快照，并非实时数据。<span th:if="${project.repository.syncedAt != null}" th:text="|同步时间：${project.repository.syncedAt}|"></span></p></section>
+      <div class="halo-content" th:utext="${projectContentHtml}">项目详情</div>
+    </article>
+  </main>
+</include>

@@ -1,0 +1,78 @@
+<include src="layout.html" page="post">
+  <template name="head">
+    <title th:text="|${post.spec.title} · ${site.title}|">文章标题</title>
+    <link rel="canonical" th:if="${theme.config.seo.enable_canonical}" th:href="|${site.url}${post.status.permalink}|" />
+    <th:block th:if="${theme.config.seo.enable_og}">
+      <meta property="og:type" content="article" />
+      <meta property="og:site_name" th:content="${site.title}" />
+      <meta property="og:title" th:content="${post.spec.title}" />
+      <meta property="og:description" th:content="${post.status.excerpt}" />
+      <meta property="og:url" th:content="|${site.url}${post.status.permalink}|" />
+      <meta property="og:image" th:if="${!#strings.isEmpty(post.spec.cover) || !#strings.isEmpty(theme.config.seo.share_image)}" th:content="${!#strings.isEmpty(post.spec.cover) ? post.spec.cover : theme.config.seo.share_image}" />
+      <meta property="article:published_time" th:if="${post.spec.publishTime != null}" th:content="${#temporals.formatISO(post.spec.publishTime)}" />
+      <meta property="article:author" th:content="${post.owner.displayName}" />
+    </th:block>
+    <th:block th:if="${theme.config.seo.enable_twitter}">
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" th:content="${post.spec.title}" />
+      <meta name="twitter:description" th:content="${post.status.excerpt}" />
+      <meta name="twitter:image" th:if="${!#strings.isEmpty(post.spec.cover) || !#strings.isEmpty(theme.config.seo.share_image)}" th:content="${!#strings.isEmpty(post.spec.cover) ? post.spec.cover : theme.config.seo.share_image}" />
+    </th:block>
+    <script type="application/ld+json" th:if="${theme.config.seo.enable_jsonld}" th:inline="javascript">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": /*[[${post.spec.title}]]*/ "",
+        "description": /*[[${post.status.excerpt}]]*/ "",
+        "image": /*[[${#strings.isEmpty(post.spec.cover) ? null : post.spec.cover}]]*/ null,
+        "datePublished": /*[[${post.spec.publishTime == null ? null : #temporals.formatISO(post.spec.publishTime)}]]*/ null,
+        "dateModified": /*[[${post.status.lastModifyTime == null ? null : #temporals.formatISO(post.status.lastModifyTime)}]]*/ null,
+        "author": {"@type": "Person", "name": /*[[${post.owner.displayName}]]*/ ""},
+        "publisher": {"@type": "Organization", "name": /*[[${site.title}]]*/ ""},
+        "mainEntityOfPage": /*[[${site.url + post.status.permalink}]]*/ ""
+      }
+    </script>
+  </template>
+
+  <section class="article-hero article-hero-band" th:classappend="${theme.config.post.show_cover && !#strings.isEmpty(post.spec.cover)} ? 'has-cover'">
+    <div class="article-hero-layout container">
+      <div class="article-heading">
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a th:href="@{/}">首页</a><span>/</span><a th:href="@{${site.routes.archivesUri}}">文章</a>
+          <th:block th:if="${!#lists.isEmpty(post.categories)}"><span>/</span><a th:href="@{${post.categories[0].status.permalink}}" th:text="${post.categories[0].spec.displayName}">分类</a></th:block>
+        </nav>
+        <h1 class="article-title"><span class="article-title-text" th:text="${post.spec.title}">文章标题</span></h1>
+        <p class="article-deck" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}">文章摘要</p>
+        <div class="article-meta">
+          <a class="meta-author" th:href="@{${post.owner.permalink}}"><span class="meta-dot"></span><span th:text="${post.owner.displayName}">作者</span></a>
+          <time th:if="${post.spec.publishTime != null}" th:datetime="${#temporals.formatISO(post.spec.publishTime)}" th:text="${#temporals.format(post.spec.publishTime,'yyyy 年 MM 月 dd 日')}">发布日期</time>
+          <a class="category" th:if="${!#lists.isEmpty(post.categories)}" th:href="@{${post.categories[0].status.permalink}}" th:text="${post.categories[0].spec.displayName}">分类</a>
+          <span th:if="${theme.config.post.show_views}" th:text="|${post.stats.visit} 次阅读|">0 次阅读</span>
+        </div>
+      </div>
+      <figure class="article-cover" th:if="${theme.config.post.show_cover && !#strings.isEmpty(post.spec.cover)}">
+        <img th:src="${post.spec.cover}" th:srcset="|${thumbnail.gen(post.spec.cover, 'm')} 800w, ${thumbnail.gen(post.spec.cover, 'l')} 1200w|" sizes="(max-width: 820px) 100vw, 360px" th:alt="|${post.spec.title}封面|" />
+      </figure>
+    </div>
+  </section>
+
+  <main class="article-layout container article-content-reveal" id="main-content" th:attr="data-progress=${theme.config.post.enable_progress}">
+    <article class="article-body" id="article-content" th:attr="data-enable-copy=${theme.config.post.enable_copy}">
+      <div class="halo-content" th:utext="${post.content.content}">正文</div>
+      <div class="article-tags" th:if="${theme.config.post.show_tags && !#lists.isEmpty(post.tags)}"><a th:each="tag : ${post.tags}" th:href="@{${tag.status.permalink}}" th:text="|# ${tag.spec.displayName}|">标签</a></div>
+      <section class="author-box" th:if="${theme.config.post.show_author}">
+        <div class="author-avatar"><img th:src="${!#strings.isEmpty(post.owner.avatar) ? post.owner.avatar : theme.config.hero.avatar}" th:alt="${post.owner.displayName}" th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" /></div>
+        <div><a class="author-name" th:href="@{${post.owner.permalink}}" th:text="${post.owner.displayName}">作者</a><p th:text="${#strings.isEmpty(post.owner.bio) ? theme.config.about.description : post.owner.bio}">作者简介</p></div>
+      </section>
+      <nav class="post-nav" th:if="${theme.config.post.show_post_nav}" th:with="postCursor=${postFinder.cursor(post.metadata.name)}" aria-label="上下篇文章">
+        <a th:if="${postCursor.hasPrevious()}" th:href="@{${postCursor.previous.status.permalink}}" rel="prev"><span>上一篇</span><strong th:text="${postCursor.previous.spec.title}">上一篇</strong></a><span th:if="${!postCursor.hasPrevious()}"></span>
+        <a class="next" th:if="${postCursor.hasNext()}" th:href="@{${postCursor.next.status.permalink}}" rel="next"><span>下一篇</span><strong th:text="${postCursor.next.spec.title}">下一篇</strong></a>
+      </nav>
+      <section class="comments-section" th:if="${theme.config.post.enable_comments && haloCommentEnabled && post.spec.allowComment}"><h2 th:text="${theme.config.post.comments_title}">参与讨论</h2><halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" /></section>
+    </article>
+    <aside class="article-sidebar">
+      <section class="widget toc-widget" th:if="${theme.config.post.show_toc}"><h2 class="sidebar-title">文章目录</h2><nav class="toc" id="article-toc" aria-label="文章目录"><span class="muted">正在生成目录…</span></nav></section>
+      <section class="widget" data-hot-posts th:attr="data-count=4,data-show-views=${theme.config.post.show_views}"><h2 class="sidebar-title">热门文章</h2><ol class="hot-list"><li class="hot-loading muted">正在按真实浏览量整理…</li></ol></section>
+    </aside>
+  </main>
+</include>

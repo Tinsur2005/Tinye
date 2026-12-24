@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.toLanguageTag()}" {{layout_fragment}} class="color-scheme-auto" data-color-scheme="auto" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <slot name="head"><title th:text="${site.title}">Tinye</title></slot>
+  <script th:inline="javascript">
+    (() => {
+      const configured = /*[[${theme.config.appearance.default_theme}]]*/ 'auto';
+      let theme = configured;
+      try { theme = localStorage.getItem('tinye-theme') || configured; } catch (error) { /* storage is optional */ }
+      if (theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.dataset.colorScheme = theme;
+      document.documentElement.classList.remove('color-scheme-auto', 'color-scheme-light', 'color-scheme-dark');
+      document.documentElement.classList.add(`color-scheme-${theme}`);
+    })();
+  </script>
+  <style th:inline="css">
+    :root{--accent:[[${theme.config.appearance.accent}]];--code-green:[[${theme.config.appearance.accent}]];--radius:[[${theme.config.appearance.radius}]]px}
+    html[data-theme="dark"]{--accent:[[${theme.config.appearance.dark_accent}]];--code-green:[[${theme.config.appearance.dark_accent}]]}
+  </style>
+  <style th:if="${!#strings.isEmpty(theme.config.appearance.custom_css)}" th:utext="${theme.config.appearance.custom_css}"></style>
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body th:attr="data-swup-enabled=${theme.config.navigation.enable_swup},data-title-transition=${theme.config.navigation.enable_title_transition},data-preload=${theme.config.navigation.enable_preload},data-image-lazy=${theme.config.appearance.enable_image_lazy},data-links-plugin=${pluginFinder.available('PluginLinks')},data-portfolio-plugin=${pluginFinder.available('portfolio')},data-comments-enabled=${haloCommentEnabled}">
+<a class="skip-link" href="#main-content">跳到主要内容</a>
+<div class="reading-progress" id="reading-progress" aria-hidden="true" hidden></div>
+<header class="site-header" id="top" th:with="leftMenuName=${!#strings.isEmpty(theme.config.navigation.left_menu_name) ? theme.config.navigation.left_menu_name : (!#strings.isEmpty(theme.config.navigation.menu_name) ? theme.config.navigation.menu_name : 'primary')},rightMenuName=${theme.config.navigation.right_menu_name},navMenu=${leftMenuName == 'primary' ? menuFinder.getPrimary() : menuFinder.getByName(leftMenuName)},navItems=${navMenu != null ? navMenu.menuItems : null},rightMenu=${#strings.isEmpty(rightMenuName) ? null : (rightMenuName == 'primary' ? menuFinder.getPrimary() : menuFinder.getByName(rightMenuName))},rightNavItems=${rightMenu != null ? rightMenu.menuItems : null}">
+  <nav class="navbar container" aria-label="主导航">
+    <div class="nav-links">
+      <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}" aria-current="page">首页</a>
+      <th:block th:if="${navItems != null}" th:each="item : ${navItems}">
+        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">首页</a>
+      </th:block>
+    </div>
+    <a class="brand" th:href="@{/}" rel="home" th:aria-label="|${site.title}首页|" th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo},brandLogoDark=${!#strings.isEmpty(theme.config.navigation.brand_logo_dark) ? theme.config.navigation.brand_logo_dark : (!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.darkLogo)}">
+      <img class="brand-logo" th:if="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}" th:src="${brandLogo}" th:alt="${site.title}" th:attr="data-light=${brandLogo},data-dark=${brandLogoDark}" />
+      <th:block th:unless="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"><span class="brand-text" th:text="${theme.config.navigation.brand_text}">Tinye</span><span class="brand-suffix" th:text="${theme.config.navigation.brand_suffix}">.</span></th:block>
+    </a>
+    <div class="nav-links nav-links-right">
+      <th:block th:if="${rightNavItems != null}" th:each="item : ${rightNavItems}">
+        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">关于</a>
+      </th:block>
+      <div class="nav-actions">
+        <button class="icon-button search-toggle" th:if="${theme.config.navigation.show_search}" type="button" aria-label="搜索当前页文章" aria-expanded="false" aria-controls="search-panel"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+        <button class="icon-button theme-toggle" th:if="${theme.config.appearance.allow_theme_toggle}" type="button" aria-label="切换深色模式"><svg class="icon theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg></button>
+        <button class="icon-button menu-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+  </nav>
+  <div class="mobile-menu container" id="mobile-menu">
+    <div class="mobile-menu-inner"><div class="mobile-menu-grid">
+      <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}">首页</a>
+      <th:block th:if="${navItems != null}" th:each="item : ${navItems}">
+        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+        <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
+      </th:block>
+      <th:block th:if="${rightNavItems != null}" th:each="item : ${rightNavItems}">
+        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+        <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
+      </th:block>
+      <a href="#main-content" class="mobile-search-link" th:if="${theme.config.navigation.show_search}">搜索当前页</a>
+    </div></div>
+  </div>
+  <div class="search-panel container" id="search-panel" th:if="${theme.config.navigation.show_search}">
+    <div class="search-panel-inner"><form class="search-form" id="search-form" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><label class="skip-link" for="search-input">输入文章关键词</label><input id="search-input" type="search" placeholder="输入当前页标题、标签或分类关键词" autocomplete="off" /><button class="button button-primary" type="submit">搜索</button></form></div>
+  </div>
+</header>
+<div id="swup" class="transition-fade" data-page="{{page}}"><slot /></div>
+<footer class="footer">
+  <div class="footer-main container" th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo},brandLogoDark=${!#strings.isEmpty(theme.config.navigation.brand_logo_dark) ? theme.config.navigation.brand_logo_dark : (!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.darkLogo)}">
+    <div><div class="footer-brand"><img class="brand-logo footer-brand-logo" th:if="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}" th:src="${brandLogo}" th:alt="${site.title}" th:attr="data-light=${brandLogo},data-dark=${brandLogoDark}" /><th:block th:unless="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"><span class="brand-text" th:text="${theme.config.navigation.brand_text}">Tinye</span><span class="brand-suffix" th:text="${theme.config.navigation.brand_suffix}">.</span></th:block></div><p class="footer-copy" th:text="${theme.config.footer.description}">写代码，也写下解决问题的方法。</p></div>
+    <div class="footer-links"><a th:each="link : ${theme.config.footer.links}" th:href="@{${link.url}}" th:text="${link.name}">链接</a></div>
+  </div>
+  <div class="footer-bottom container">
+    <span th:text="${theme.config.footer.copyright}">© Tinye</span>
+    <a th:if="${theme.config.footer.show_powered}" href="https://halo.run" target="_blank" rel="noopener">Powered by Halo</a>
+    <a class="beian-link" th:if="${!#strings.isEmpty(theme.config.footer.icp)}" th:href="${theme.config.footer.icp_url}" target="_blank" rel="noopener" th:text="${theme.config.footer.icp}">ICP备案</a>
+    <a class="beian-link" th:if="${!#strings.isEmpty(theme.config.footer.police)}" th:href="${theme.config.footer.police_url}" target="_blank" rel="noopener"><img th:src="${#strings.isEmpty(theme.config.footer.police_icon)} ? @{/assets/images/beian.png} : ${theme.config.footer.police_icon}" alt="" /><span th:text="${theme.config.footer.police}">公安备案</span></a>
+  </div>
+  <halo:footer />
+</footer>
+<button class="back-to-top" id="back-to-top" th:if="${theme.config.appearance.show_back_to_top}" type="button" aria-label="返回顶部"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="page-loading" id="page-loading" role="status" aria-live="polite" aria-hidden="true" th:if="${theme.config.navigation.enable_swup}">
+  <div class="page-loading-stage">
+    <div class="page-loading-fish" aria-hidden="true">
+      <svg viewBox="0 0 30 24"><path d="M5 12C9 5.5 19 5.5 26 12C19 18.5 9 18.5 5 12Z"/><path d="M5 12L1 7.5M5 12L1 16.5"/><circle cx="21.5" cy="10.5" r="1.2"/></svg>
+      <svg viewBox="0 0 30 24"><path d="M5 12C9 5.5 19 5.5 26 12C19 18.5 9 18.5 5 12Z"/><path d="M5 12L1 7.5M5 12L1 16.5"/><circle cx="21.5" cy="10.5" r="1.2"/></svg>
+      <svg viewBox="0 0 30 24"><path d="M5 12C9 5.5 19 5.5 26 12C19 18.5 9 18.5 5 12Z"/><path d="M5 12L1 7.5M5 12L1 16.5"/><circle cx="21.5" cy="10.5" r="1.2"/></svg>
+      <svg viewBox="0 0 30 24"><path d="M5 12C9 5.5 19 5.5 26 12C19 18.5 9 18.5 5 12Z"/><path d="M5 12L1 7.5M5 12L1 16.5"/><circle cx="21.5" cy="10.5" r="1.2"/></svg>
+      <svg viewBox="0 0 30 24"><path d="M5 12C9 5.5 19 5.5 26 12C19 18.5 9 18.5 5 12Z"/><path d="M5 12L1 7.5M5 12L1 16.5"/><circle cx="21.5" cy="10.5" r="1.2"/></svg>
+    </div>
+    <span class="page-loading-text">正在加载新页面</span>
+  </div>
+</div>
+</body>
+</html>

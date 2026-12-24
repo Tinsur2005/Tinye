@@ -1,0 +1,526 @@
+apiVersion: v1alpha1
+kind: Setting
+metadata:
+  name: tinye-settings
+spec:
+  forms:
+    - group: appearance
+      label: 外观与动效
+      formSchema:
+        - $formkit: color
+          name: accent
+          label: 浅色主色
+          value: "#526f9e"
+        - $formkit: color
+          name: dark_accent
+          label: 深色主色
+          value: "#9db9e8"
+        - $formkit: number
+          name: radius
+          label: 卡片圆角（px）
+          value: 18
+          min: 0
+          max: 36
+        - $formkit: select
+          name: default_theme
+          label: 默认外观
+          value: auto
+          options:
+            - { label: 跟随系统, value: auto }
+            - { label: 浅色, value: light }
+            - { label: 深色, value: dark }
+        - $formkit: switch
+          name: allow_theme_toggle
+          label: 允许访客切换深浅色
+          value: true
+        - $formkit: switch
+          name: show_back_to_top
+          label: 显示返回顶部
+          value: true
+        - $formkit: switch
+          name: enable_image_lazy
+          label: 图片懒加载
+          help: 开启后图片滚动到附近才加载，加载期间显示五条线条小鱼占位，图片完整加载后再替换显示；占位会随图片容器形状自适应，关闭后图片立即加载。
+          value: true
+        - $formkit: textarea
+          name: custom_css
+          label: 附加 CSS
+          help: 仅追加主题样式，不替代 Halo 系统代码注入。
+          value: ""
+
+    - group: navigation
+      label: 导航与页面切换
+      formSchema:
+        - $formkit: text
+          name: brand_text
+          label: 文字品牌
+          value: Tinye
+        - $formkit: text
+          name: brand_suffix
+          label: 品牌强调后缀
+          value: "."
+        - $formkit: select
+          name: brand_mode
+          label: 品牌展示方式
+          help: 选择“图片 LOGO”时优先展示下方上传的 Logo；未上传则回退到 Halo 站点 Logo，仍为空时显示文字品牌。
+          value: text
+          options:
+            - { label: 文字品牌, value: text }
+            - { label: 图片 LOGO, value: image }
+        - $formkit: attachment
+          name: brand_logo
+          label: 图片 LOGO（浅色模式）
+          help: 仅“品牌展示方式”为图片 LOGO 时生效，建议使用透明背景 PNG 或 SVG。
+          value: ""
+        - $formkit: attachment
+          name: brand_logo_dark
+          label: 图片 LOGO（深色模式）
+          help: 可选；留空时浅色、深色模式共用浅色 Logo。
+          value: ""
+        - $formkit: menuRadio
+          name: left_menu_name
+          label: 左侧菜单
+          help: 选择页头左侧显示的 Halo 菜单；留空时默认使用主菜单。
+          value: primary
+        - $formkit: menuRadio
+          name: right_menu_name
+          label: 右侧菜单
+          help: 选择页头右侧显示的 Halo 菜单，可与左侧选择不同菜单；留空时右侧仅显示图标按钮。
+          value: ""
+        - $formkit: switch
+          name: show_search
+          label: 显示当前页搜索
+          value: true
+        - $formkit: switch
+          name: enable_swup
+          label: 启用全站无刷新切换
+          value: true
+        - $formkit: switch
+          name: enable_title_transition
+          label: 启用文章标题共享过渡
+          value: true
+        - $formkit: switch
+          name: enable_preload
+          label: 悬停预取站内页面
+          value: true
+
+    - group: hero
+      label: 首页个人介绍
+      formSchema:
+        - $formkit: switch
+          name: enabled
+          label: 显示个人介绍区
+          value: true
+        - $formkit: attachment
+          name: avatar
+          label: 个人头像
+          help: 留空时使用主题内置头像。
+          value: ""
+        - $formkit: text
+          name: title
+          label: 主标题
+          value: 你好，我是 Tinye。
+        - $formkit: text
+          name: title_accent
+          label: 第二行标题
+          value: 写代码，也写思考。
+        - $formkit: textarea
+          name: description
+          label: 个人描述
+          value: 在这里分享开发实践、问题排查与技术选型，把复杂的问题写成清楚、可复用的答案。
+        - $formkit: text
+          name: role
+          label: 角色说明
+          value: Java 全栈开发者
+        - $formkit: text
+          name: primary_text
+          label: 主按钮文字
+          value: 开始阅读
+        - $formkit: text
+          name: primary_url
+          label: 主按钮链接
+          value: "#latest"
+        - $formkit: text
+          name: secondary_text
+          label: 次按钮文字
+          value: 关于本站
+        - $formkit: text
+          name: secondary_url
+          label: 次按钮链接
+          value: /about
+        - $formkit: array
+          name: socials
+          label: 社交链接
+          value:
+            - { name: GitHub, url: "https://github.com" }
+            - { name: Gitee, url: "https://gitee.com" }
+            - { name: Email, url: "mailto:hello@example.com" }
+          addLabel: 添加社交链接
+          itemLabels:
+            - { type: text, label: $value.name }
+          children:
+            - { $formkit: text, name: name, label: 名称, value: "" }
+            - { $formkit: text, name: url, label: 链接, value: "" }
+        - $formkit: switch
+          name: show_code
+          label: 显示代码窗口
+          value: true
+        - $formkit: text
+          name: code_filename
+          label: 代码窗口文件名
+          value: developer.json
+        - $formkit: list
+          name: code_lines
+          label: 代码窗口内容
+          itemType: string
+          addLabel: 添加一行
+          value:
+            - "{"
+            - '  "role": "Full-stack Developer",'
+            - '  "focus": ["Java", "Spring Boot", "Vue 3"],'
+            - '  "writing": true,'
+            - '  "status": "building & learning"'
+            - "}"
+          children:
+            - { $formkit: text, index: "$index", validation: required }
+        - $formkit: text
+          name: code_note
+          label: 代码窗口注释
+          value: 保持好奇，持续构建
+        - $formkit: text
+          name: code_status
+          label: 代码窗口状态
+          value: available
+
+    - group: home
+      label: 首页与侧栏
+      formSchema:
+        - $formkit: text
+          name: latest_title
+          label: 文章区标题
+          value: 最新文章
+        - $formkit: text
+          name: latest_subtitle
+          label: 文章区副标题
+          value: 最近写下的技术实践与思考
+        - $formkit: switch
+          name: show_stats
+          label: 显示博客统计
+          value: true
+        - $formkit: switch
+          name: show_hot
+          label: 显示热门文章
+          value: true
+        - $formkit: number
+          name: hot_count
+          label: 热门文章数量
+          value: 4
+          min: 1
+          max: 10
+        - $formkit: switch
+          name: show_tags
+          label: 显示常用标签
+          value: true
+        - $formkit: number
+          name: tag_count
+          label: 常用标签数量
+          value: 12
+          min: 1
+          max: 40
+
+    - group: post
+      label: 文章页
+      formSchema:
+        - $formkit: switch
+          name: show_cover
+          label: 显示文章封面
+          value: true
+        - $formkit: switch
+          name: show_toc
+          label: 显示文章目录
+          value: true
+        - $formkit: switch
+          name: show_author
+          label: 显示作者卡片
+          value: true
+        - $formkit: switch
+          name: show_post_nav
+          label: 显示上下篇
+          value: true
+        - $formkit: switch
+          name: show_views
+          label: 显示访问量
+          value: true
+        - $formkit: switch
+          name: show_tags
+          label: 显示文章标签
+          value: true
+        - $formkit: switch
+          name: enable_progress
+          label: 显示阅读进度
+          value: true
+        - $formkit: switch
+          name: enable_copy
+          label: 启用代码复制
+          value: true
+        - $formkit: switch
+          name: enable_comments
+          label: 启用评论扩展点
+          value: true
+        - $formkit: text
+          name: comments_title
+          label: 评论区标题
+          value: 参与讨论
+
+    - group: categories
+      label: 分类页
+      formSchema:
+        - $formkit: text
+          name: title
+          label: 页面标题
+          value: 文章分类
+        - $formkit: textarea
+          name: description
+          label: 页面描述
+          value: 按主题整理内容，找到你感兴趣的方向。
+        - $formkit: number
+          name: recent_count
+          label: 每个分类展示最近文章数
+          value: 3
+          min: 1
+          max: 10
+
+    - group: about
+      label: 关于页
+      formSchema:
+        - $formkit: text
+          name: role
+          label: 身份说明
+          value: Java 全栈开发者
+        - $formkit: text
+          name: title
+          label: 主标题
+          value: 你好，我是 Tinye。
+        - $formkit: textarea
+          name: description
+          label: 个人介绍
+          value: 一名喜欢把复杂问题写清楚的全栈开发者，关注后端架构、前端体验和开发效率。
+        - $formkit: text
+          name: work_title
+          label: 工作方式标题
+          value: 我怎样工作
+        - $formkit: array
+          name: work_items
+          label: 工作方式条目
+          value:
+            - { name: 先理解问题，再选择技术, description: 先明确目标、边界和真实使用场景，再决定实现方案。 }
+            - { name: 重视可维护性与真实体验, description: 同时关注代码结构、访问性能和用户实际操作感受。 }
+            - { name: 记录过程，也沉淀方法, description: 把排错过程和有效方案整理成可以复用的经验。 }
+          addLabel: 添加条目
+          itemLabels:
+            - { type: text, label: $value.name }
+          children:
+            - { $formkit: text, name: name, label: 条目标题, value: "" }
+            - { $formkit: textarea, name: description, label: 条目说明, value: "" }
+        - $formkit: text
+          name: stack_title
+          label: 技术栈标题
+          value: 常用技术栈
+        - $formkit: array
+          name: stack_groups
+          label: 技术栈分组
+          value:
+            - { name: 后端, items: "Java, Spring Boot, Spring Cloud, MyBatis-Plus" }
+            - { name: 前端, items: "Vue 3, Vite, Pinia, Element Plus" }
+            - { name: 基础设施, items: "MySQL, Redis, RabbitMQ, Docker, Linux" }
+          addLabel: 添加技术分组
+          itemLabels:
+            - { type: text, label: $value.name }
+          children:
+            - { $formkit: text, name: name, label: 分组名称, value: "" }
+            - { $formkit: text, name: items, label: 技术项（逗号分隔）, value: "" }
+        - $formkit: text
+          name: project_title
+          label: 项目区标题
+          value: 我的项目
+        - $formkit: textarea
+          name: project_intro
+          label: 项目区介绍
+          value: 一些正在维护或持续迭代的项目。
+        - $formkit: text
+          name: portfolio_url
+          label: 项目集地址
+          value: /portfolio
+        - $formkit: array
+          name: manual_projects
+          label: 项目集不可用时的手动项目
+          value: []
+          addLabel: 添加项目
+          itemLabels:
+            - { type: text, label: $value.title }
+          children:
+            - { $formkit: text, name: title, label: 项目名称, value: "" }
+            - { $formkit: textarea, name: summary, label: 项目简介, value: "" }
+            - { $formkit: attachment, name: cover, label: 项目封面, value: "" }
+            - { $formkit: text, name: tech, label: 技术项（逗号分隔）, value: "" }
+            - { $formkit: text, name: url, label: 项目链接, value: "" }
+            - { $formkit: text, name: repo_url, label: 仓库链接, value: "" }
+        - $formkit: text
+          name: writing_title
+          label: 写作方向标题
+          value: 我在这里写什么
+        - $formkit: textarea
+          name: writing_text
+          label: 写作方向内容
+          value: 项目实战、性能优化、工程化与一些值得复盘的问题。
+        - $formkit: text
+          name: now_title
+          label: 当前关注标题
+          value: 最近在关注
+        - $formkit: textarea
+          name: now_text
+          label: 当前关注内容
+          value: AI 应用开发、微服务治理和更顺手的开发工作流。
+        - $formkit: text
+          name: contact_title
+          label: 联系方式标题
+          value: 联系我
+        - $formkit: textarea
+          name: contact_text
+          label: 联系方式说明
+          value: 如果你也在解决类似的问题，欢迎交流。
+
+    - group: links
+      label: 友情链接
+      formSchema:
+        - $formkit: text
+          name: title
+          label: 页面标题
+          value: 友情链接
+        - $formkit: textarea
+          name: description
+          label: 页面描述
+          value: 一些值得访问的网站与创作者。
+        - $formkit: switch
+          name: show_application
+          label: 显示友链申请区域
+          value: true
+        - $formkit: textarea
+          name: application_note
+          label: 申请说明
+          value: 欢迎交换友情链接。请确保网站可以正常访问，并已添加本站链接。
+
+    - group: portfolio
+      label: 项目集
+      formSchema:
+        - $formkit: text
+          name: title
+          label: 页面标题
+          value: 项目作品
+        - $formkit: textarea
+          name: description
+          label: 页面描述
+          value: 集中展示开源项目、产品、插件与开发实践。
+        - $formkit: number
+          name: page_size
+          label: 每页项目数
+          value: 9
+          min: 1
+          max: 30
+
+    - group: pages
+      label: 归档与标签页
+      formSchema:
+        - $formkit: text
+          name: archives_title
+          label: 归档页标题
+          value: 文章归档
+        - $formkit: textarea
+          name: archives_description
+          label: 归档页描述
+          value: 按时间回看所有公开文章。
+        - $formkit: text
+          name: tags_title
+          label: 标签页标题
+          value: 内容标签
+        - $formkit: textarea
+          name: tags_description
+          label: 标签页描述
+          value: 从具体技术与主题进入文章。
+
+    - group: seo
+      label: 搜索引擎优化
+      formSchema:
+        - $formkit: switch
+          name: enable_canonical
+          label: 输出 canonical
+          value: true
+        - $formkit: switch
+          name: enable_og
+          label: 输出 Open Graph
+          value: true
+        - $formkit: switch
+          name: enable_twitter
+          label: 输出 Twitter Card
+          value: true
+        - $formkit: switch
+          name: enable_jsonld
+          label: 输出文章结构化数据
+          value: true
+        - $formkit: attachment
+          name: share_image
+          label: 默认分享图
+          value: ""
+
+    - group: footer
+      label: 页脚与备案
+      formSchema:
+        - $formkit: text
+          name: description
+          label: 页脚描述
+          value: 写代码，也写下解决问题的方法。
+        - $formkit: text
+          name: copyright
+          label: 版权说明
+          value: "© 2026 Tinye. All rights reserved."
+        - $formkit: array
+          name: links
+          label: 页脚链接
+          value:
+            - { name: 文章归档, url: /archives }
+            - { name: 文章分类, url: /categories }
+            - { name: 友情链接, url: /links }
+            - { name: RSS 订阅, url: /rss.xml }
+          addLabel: 添加链接
+          itemLabels:
+            - { type: text, label: $value.name }
+          children:
+            - { $formkit: text, name: name, label: 名称, value: "" }
+            - { $formkit: text, name: url, label: 链接, value: "" }
+        - $formkit: switch
+          name: show_powered
+          label: 显示 Powered by Halo
+          value: true
+        - $formkit: text
+          name: icp
+          label: ICP 备案号
+          help: 例如：鲁ICP备XXXXXXXX号-1；留空不显示。
+          value: ""
+        - $formkit: text
+          name: icp_url
+          label: ICP 备案链接
+          value: https://beian.miit.gov.cn/
+        - $formkit: text
+          name: police
+          label: 公安备案号
+          help: 例如：鲁公网安备 XXXXXXXXXXXXX号；留空不显示。
+          value: ""
+        - $formkit: text
+          name: police_url
+          label: 公安备案链接
+          value: https://beian.mps.gov.cn/
+        - $formkit: attachment
+          name: police_icon
+          label: 公安备案图标
+          help: 留空使用主题内置备案图标。
+          value: ""

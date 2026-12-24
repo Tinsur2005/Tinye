@@ -1,0 +1,1 @@
+<nav class="pagination" th:if="${posts.hasPrevious() || posts.hasNext()}" aria-label="文章分页"><a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" rel="prev">上一页</a><span th:text="|第 ${posts.page} 页 / 共 ${posts.totalPages} 页|">第 1 页</span><a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" rel="next">下一页</a></nav>

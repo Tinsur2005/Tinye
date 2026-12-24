@@ -1,0 +1,19 @@
+<aside class="sidebar" aria-label="博客信息侧栏" th:with="stats=${siteStatsFinder.getStats()},tagStats=${tagFinder.list(1,1)}">
+  <section class="widget" th:if="${theme.config.home.show_stats}">
+    <h2 class="sidebar-title">博客统计</h2>
+    <div class="stats-grid">
+      <div><div class="stat-value" th:text="${stats.post}">0</div><div class="stat-label">发布文章</div></div>
+      <div><div class="stat-value" th:text="${stats.category}">0</div><div class="stat-label">文章分类</div></div>
+      <div><div class="stat-value" th:text="${tagStats.total}">0</div><div class="stat-label">内容标签</div></div>
+      <div><div class="stat-value" th:text="${stats.visit}">0</div><div class="stat-label">累计阅读</div></div>
+    </div>
+  </section>
+  <section class="widget" th:if="${theme.config.home.show_hot}" data-hot-posts th:attr="data-count=${theme.config.home.hot_count},data-show-views=${theme.config.post.show_views}">
+    <h2 class="sidebar-title">热门文章</h2>
+    <ol class="hot-list"><li class="hot-loading muted">正在按真实浏览量整理…</li></ol>
+  </section>
+  <section class="widget" th:if="${theme.config.home.show_tags}" th:with="tagPage=${tagFinder.list(1,theme.config.home.tag_count)}">
+    <h2 class="sidebar-title">常用标签</h2>
+    <div class="tag-list"><a th:each="tag : ${tagPage.items}" th:if="${tag.postCount > 0}" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}">标签</a></div>
+  </section>
+</aside>

@@ -1,0 +1,13 @@
+<include src="layout.html" page="page">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} · ${site.title}|">独立页面</title>
+    <link rel="canonical" th:if="${theme.config.seo.enable_canonical}" th:href="|${site.url}${singlePage.status.permalink}|" />
+    <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${singlePage.spec.title}" /><meta property="og:url" th:content="|${site.url}${singlePage.status.permalink}|" /><meta property="og:image" th:if="${!#strings.isEmpty(singlePage.spec.cover)}" th:content="${singlePage.spec.cover}" /></th:block>
+  </template>
+  <header class="page-head container"><h1 th:text="${singlePage.spec.title}">页面标题</h1><p th:if="${!#strings.isEmpty(singlePage.status.excerpt)}" th:text="${singlePage.status.excerpt}">页面摘要</p></header>
+  <main class="article-layout container" id="main-content">
+    <article class="article-body" id="article-content" th:attr="data-enable-copy=${theme.config.post.enable_copy}"><div class="halo-content" th:utext="${singlePage.content.content}">页面正文</div></article>
+    <aside class="article-sidebar"><section class="widget"><h2 class="sidebar-title">关于本站</h2><p class="muted" th:text="${theme.config.footer.description}">站点描述</p></section></aside>
+    <section class="comments-section" th:if="${theme.config.post.enable_comments && haloCommentEnabled && singlePage.spec.allowComment}" style="grid-column:1/-1"><h2 th:text="${theme.config.post.comments_title}">参与讨论</h2><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" /></section>
+  </main>
+</include>

@@ -1,0 +1,41 @@
+<include src="layout.html" page="links">
+  <template name="head">
+    <title th:text="|${theme.config.links.title} · ${site.title}|">友情链接</title>
+    <link rel="canonical" th:if="${theme.config.seo.enable_canonical && group == null}" th:href="|${site.url}/links|" />
+    <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${theme.config.links.title}" /><meta property="og:description" th:content="${theme.config.links.description}" /></th:block>
+  </template>
+  <header class="page-head container"><h1 th:text="${theme.config.links.title}">友情链接</h1><p th:text="${theme.config.links.description}">链接描述</p></header>
+  <main class="links-body container" id="main-content" th:classappend="${group != null} ? 'is-filtered'">
+    <nav class="filters" aria-label="链接分组">
+      <a class="filter-button" th:href="@{/links}" th:classappend="${group == null} ? 'is-active'" data-no-swup data-link-group-filter="">全部</a>
+      <a class="filter-button" th:each="item : ${simpleGroups}" th:href="@{/links(group=${item.metadata.name})}" th:classappend="${group == item.metadata.name} ? 'is-active'" data-no-swup th:attr="data-link-group-filter=${item.metadata.name}" th:text="${item.spec.displayName}">分组</a>
+    </nav>
+    <div class="empty-state" data-link-empty th:hidden="${group == null || !#lists.isEmpty(links)}" style="margin-top:28px">这个分组暂时没有链接。</div>
+    <div class="link-groups" data-link-groups>
+      <section class="link-group" th:each="linkGroup : ${groups}" th:if="${!#lists.isEmpty(linkGroup.links)}" th:attr="data-link-group=${linkGroup.metadata.name}" th:hidden="${group != null && group != linkGroup.metadata.name}">
+        <div class="group-head"><h2 th:text="${linkGroup.spec.displayName} ?: '未分组'">分组</h2><span class="muted" th:text="|${#lists.size(linkGroup.links)} 个链接|"></span></div>
+        <div class="link-grid">
+          <a class="link-card" th:each="link : ${linkGroup.links}" th:href="${link.spec.url}" target="_blank" rel="noopener noreferrer">
+            <span class="link-logo"><img th:if="${!#strings.isEmpty(link.spec.logo)}" th:src="${link.spec.logo}" alt="" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" /><span th:unless="${!#strings.isEmpty(link.spec.logo)}" th:text="${#strings.substring(link.spec.displayName,0,1)}">L</span></span>
+            <span class="link-content"><span class="link-title-row"><strong th:text="${link.spec.displayName}">链接名称</strong><span aria-hidden="true">↗</span></span><span class="link-description" th:text="${link.spec.description}">链接描述</span><span class="link-host" th:text="${link.spec.url}">链接地址</span></span>
+          </a>
+        </div>
+      </section>
+    </div>
+    <section class="application-section" th:if="${theme.config.links.show_application && linkApplicationEnabled}" style="margin-top:48px">
+      <h2>申请友情链接</h2><p th:text="${theme.config.links.application_note}">申请说明</p>
+      <form class="application-form" id="link-application-form" method="post" th:action="@{/links/apply/submit}">
+        <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+        <label class="form-field">网站名称 *<input type="text" name="displayName" required maxlength="120" autocomplete="organization" th:value="${param.field == 'displayName' ? param.value : ''}" /></label>
+        <label class="form-field">网站地址 *<input type="url" name="url" required placeholder="https://example.com" autocomplete="url" th:value="${param.field == 'url' ? param.value : ''}" /></label>
+        <label class="form-field">Logo 地址<input type="url" name="logo" placeholder="https://example.com/logo.png" th:value="${param.field == 'logo' ? param.value : ''}" /></label>
+        <label class="form-field">联系邮箱<input type="email" name="email" autocomplete="email" th:value="${param.field == 'email' ? param.value : ''}" /></label>
+        <label class="form-field full">网站描述<textarea name="description" maxlength="500" th:text="${param.field == 'description' ? param.value : ''}"></textarea></label>
+        <label class="form-field full">本站链接所在页面<input type="url" name="backlink" placeholder="https://example.com/links" th:value="${param.field == 'backlink' ? param.value : ''}" /></label>
+        <label class="form-field full">RSS / Atom 地址（每行一个，可选）<textarea name="feedUrls" th:text="${param.field == 'feedUrls' ? param.value : ''}"></textarea></label>
+        <div class="form-field full captcha-row"><label class="form-field">验证码 *<input type="text" name="captchaCode" required autocomplete="off" minlength="5" maxlength="5" /></label><button class="captcha-image" type="button" data-captcha-refresh aria-label="刷新验证码"><img th:src="@{/links/apply/captcha}" alt="验证码图片" data-captcha-image /></button></div>
+        <div class="form-actions"><button class="button button-primary" type="submit">提交申请</button><span class="form-message" data-application-message aria-live="polite" th:text="${param.applied != null ? (param.message ?: '提交结果已返回。') : '提交后将在后台等待审核。'}">提交后将在后台等待审核。</span></div>
+      </form>
+    </section>
+  </main>
+</include>

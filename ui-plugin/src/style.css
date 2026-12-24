@@ -1,0 +1,106 @@
+@layer halo-plugins.tinye-ui {
+  .tinye-dependencies {
+    padding-bottom: 24px;
+  }
+
+  .tinye-dependencies__body {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .tinye-dependencies__time {
+    margin: 0;
+    color: var(--ui-color-foreground-muted);
+    font-size: 12px;
+  }
+
+  .tinye-dependency-list {
+    display: grid;
+    gap: 12px;
+  }
+
+  .tinye-dependency-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px;
+    border: 1px solid var(--ui-color-border);
+    border-radius: 6px;
+    background: var(--ui-color-surface-subtle);
+  }
+
+  .tinye-dependency-item__main {
+    min-width: 0;
+  }
+
+  .tinye-dependency-item__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ui-color-foreground);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .tinye-dependency-item__name code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--ui-color-surface-muted);
+    color: var(--ui-color-foreground-secondary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .tinye-dependency-item__desc {
+    margin-top: 4px;
+    color: var(--ui-color-foreground-muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .tinye-dependency-badge {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--ui-color-surface-muted);
+    color: var(--ui-color-foreground-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .tinye-dependency-badge--danger {
+    background: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong);
+    font-weight: 600;
+  }
+
+  .tinye-dependency-badge--success {
+    background: var(--ui-color-success-soft);
+    color: var(--ui-color-success-strong);
+  }
+
+  .tinye-dependency-widget__title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .tinye-dependency-widget {
+    display: grid;
+    gap: 10px;
+  }
+
+  .tinye-dependency-widget__loading {
+    margin: 0;
+    color: var(--ui-color-foreground-muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .tinye-dependency-item {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<article class="post" th:classappend="${!#strings.isEmpty(post.spec.cover)} ? 'has-cover'" th:attr="data-search=${post.spec.title + ' ' + post.status.excerpt}">
+  <div class="post-main">
+    <div class="post-meta">
+      <time th:if="${post.spec.publishTime != null}" th:datetime="${#temporals.formatISO(post.spec.publishTime)}" th:text="${#temporals.format(post.spec.publishTime,'yyyy.MM.dd')}">2026.12.18</time>
+      <th:block th:if="${!#lists.isEmpty(post.categories)}"><span class="separator"></span><a class="post-category" th:href="@{${post.categories[0].status.permalink}}" th:text="${post.categories[0].spec.displayName}">分类</a></th:block>
+      <span class="post-pinned" th:if="${post.spec.pinned}">置顶</span>
+    </div>
+    <h3 class="post-title"><a th:href="@{${post.status.permalink}}" th:text="${post.spec.title}" data-post-title>文章标题</a></h3>
+    <p class="post-excerpt" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}">文章摘要</p>
+    <div class="post-footer"><div class="post-tags"><a th:each="tag : ${post.tags}" th:href="@{${tag.status.permalink}}" th:text="|# ${tag.spec.displayName}|"># 标签</a></div><a class="read-more" th:href="@{${post.status.permalink}}" th:text="#{theme.readMore}">阅读全文</a></div>
+  </div>
+  <a class="post-cover" th:if="${!#strings.isEmpty(post.spec.cover)}" th:href="@{${post.status.permalink}}" tabindex="-1" aria-hidden="true">
+    <img th:src="${post.spec.cover}" th:srcset="|${thumbnail.gen(post.spec.cover, 's')} 400w, ${thumbnail.gen(post.spec.cover, 'm')} 800w|" sizes="(max-width: 600px) 100vw, 218px" th:alt="|${post.spec.title}封面|" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" />
+  </a>
+</article>
