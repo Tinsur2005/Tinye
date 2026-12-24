@@ -11,6 +11,7 @@ const body = document.body;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const supportsViewTransition = 'startViewTransition' in document;
 let swup = null;
+let refreshNavMorph = null;
 let pageAbort = null;
 let sharedTitle = null;
 let sharedTitleLink = null;
@@ -305,6 +306,7 @@ function initializeNavMorph() {
     capsule.inert = raw <= .4; capsule.setAttribute('aria-hidden', String(raw <= .4));
   }
   const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  refreshNavMorph = () => { measure(); update(); };
   measure(); update(); updateThemeButtons(); hideUnavailablePluginLinks();
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', () => { measure(); request(); }, { passive: true });
@@ -706,10 +708,10 @@ function clearSharedTitle() {
   clearTimeout(sharedTitleTimer);
 }
 
-function captureSharedTitle(link) {
+function captureSharedTitle(link, sourceLink = link) {
   clearSharedTitle();
   sharedTitle = null;
-  if (body.dataset.titleTransition !== 'true' || reducedMotion.matches || !sameOrigin(link.href)) return;
+  if (body.dataset.titleTransition !== 'true' || reducedMotion.matches || !sameOrigin(sourceLink.href)) return;
   const rect = link.getBoundingClientRect(); const style = getComputedStyle(link);
   sharedTitle = { text: link.textContent, rect, font: style.font, color: style.color, letterSpacing: style.letterSpacing };
   if (supportsViewTransition && swup?.options.native) {
@@ -718,6 +720,18 @@ function captureSharedTitle(link) {
     link.style.viewTransitionName = 'post-title';
     root.classList.add('is-post-transition');
   }
+}
+
+function articleLandingTop() {
+  return innerWidth <= 600 ? 68 : 76;
+}
+
+function scrollToArticleLanding() {
+  const target = document.querySelector('.article-title-text');
+  if (!target) return false;
+  const docTop = target.getBoundingClientRect().top + scrollY;
+  window.scrollTo({ top: Math.max(0, docTop - articleLandingTop()), left: 0, behavior: 'auto' });
+  return true;
 }
 
 function scheduleArticleReveal() {
@@ -902,11 +916,19 @@ function initializeSwup() {
     return request;
   });
   swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
-    // 旧页面快照已经固定为当前目光所及的视口；这里只让新页面无动画回到顶部，避免出现跨整页的滑动。
+    // 旧页面快照固定为当前视口：打开文章时只把新页标题定位到视口顶部内容区，不回到页面最顶端。
     const previousBehavior = root.style.scrollBehavior;
     root.classList.add('is-instant-scroll');
     root.style.scrollBehavior = 'auto';
-    try { return defaultHandler(visit, args); }
+    try {
+      if (sharedTitle && !visit.to.hash && scrollToArticleLanding()) {
+        refreshNavMorph?.();
+        return true;
+      }
+      const result = defaultHandler(visit, args);
+      refreshNavMorph?.();
+      return result;
+    }
     finally {
       root.style.scrollBehavior = previousBehavior;
       root.classList.remove('is-instant-scroll');
@@ -943,9 +965,22 @@ document.addEventListener('click', event => {
       return;
     }
   }
-  const titleLink = event.target.closest('a[data-post-title]')
-    || event.target.closest('a.post-cover, a.read-more')?.closest('.post')?.querySelector('a[data-post-title]');
-  if (titleLink) captureSharedTitle(titleLink);
+  let titleSource = event.target.closest('a[data-post-title]');
+  let titleRef = titleSource;
+  if (!titleSource) {
+    titleSource = event.target.closest('a.post-cover, a.read-more')?.closest('.post')?.querySelector('a[data-post-title]');
+    titleRef = titleSource;
+  }
+  if (!titleSource) {
+    titleSource = event.target.closest('.hot-item a');
+    titleRef = titleSource;
+  }
+  if (!titleSource) {
+    const navLink = event.target.closest('.post-nav a');
+    titleSource = navLink?.querySelector('strong');
+    titleRef = navLink;
+  }
+  if (titleSource && titleRef) captureSharedTitle(titleSource, titleRef);
   const more = event.target.closest('[data-load-more]'); if (more) { event.preventDefault(); loadMore(more); }
 });
 
