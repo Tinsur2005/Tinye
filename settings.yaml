@@ -7,6 +7,69 @@ spec:
     - group: appearance
       label: 外观与动效
       formSchema:
+        - $el: div
+          attrs:
+            class: "text-sm"
+            style: |
+              margin-bottom: 1rem;
+              margin-top: -0.5rem;
+              padding: 0.75rem 1rem;
+              background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+              border-radius: 0.5rem;
+              border: 1px solid #bae6fd;
+          children:
+            - $el: div
+              attrs:
+                style: |
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  flex-wrap: wrap;
+                  gap: 0.5rem;
+              children:
+                - $el: span
+                  attrs:
+                    style: "display: inline-flex; align-items: center; gap: 0.4rem; color: #0369a1;"
+                  children:
+                    - $el: img
+                      attrs:
+                        src: "/themes/Tinye/assets/images/settings/chat.svg"
+                        alt: ""
+                        width: "16"
+                        height: "16"
+                        style: "flex: 0 0 auto;"
+                    - $el: span
+                      children: "遇到问题？加入 QQ 群 923053218 获取帮助"
+                - $el: div
+                  attrs:
+                    style: "display: flex; gap: 0.5rem;"
+                  children:
+                    - $el: a
+                      attrs:
+                        href: "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=923053218&card_type=group&source=external"
+                        target: "_blank"
+                        rel: "noopener noreferrer"
+                        style: |
+                          color: #fff;
+                          background: #0ea5e9;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "加入群聊"
+                    - $el: button
+                      attrs:
+                        type: "button"
+                        onclick: "navigator.clipboard.writeText('923053218').then(() => alert('已复制群号 923053218'))"
+                        style: |
+                          color: #0369a1;
+                          background: #fff;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          border: 1px solid #7dd3fc;
+                          cursor: pointer;
+                          font-size: 0.75rem;
+                      children: "复制群号"
         - $formkit: color
           name: accent
           label: 浅色主色

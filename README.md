@@ -86,6 +86,17 @@ npm run build:ui
 
 构建完成后，安装包位于 `dist/Tinye-1.0.0.zip`。`templates/` 与 `ui-plugin/dist/` 为构建产物，请勿手动修改。
 
+## 💬 交流
+
+遇到问题或想交流主题使用体验，欢迎加入 Tinye 交流群：
+
+- **QQ 群：923053218**
+- 扫描下方二维码加入群聊：
+
+<p align="center">
+  <img src="./public/assets/images/readme/qq-group.png" alt="Tinye 交流群二维码" width="260" />
+</p>
+
 ## 🤝 贡献
 
 欢迎提交 Issue 和 Pull Request！
@@ -105,8 +116,6 @@ npm run build:ui
 - [Halo](https://halo.run) - 强大的开源建站工具
 
 - 所有使用用户
-
-![qq](./public/assets/images/readme/qq.png)
 
 ---
 
