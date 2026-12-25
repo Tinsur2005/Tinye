@@ -499,7 +499,7 @@ spec:
             - { $formkit: text, name: url, label: 链接, value: "" }
         - $formkit: switch
           name: show_powered
-          label: 显示 Powered by Halo
+          label: 显示 Powered by Halo & Tinye
           value: true
         - $formkit: text
           name: icp

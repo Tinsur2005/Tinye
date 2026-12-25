@@ -171,7 +171,7 @@ function toggleTheme() {
 
 function syncActiveNavigation() {
   const current = location.pathname.replace(/\/$/, '') || '/';
-  document.querySelectorAll('.navbar a[href],.morph-links a[href]').forEach(link => {
+  document.querySelectorAll('.navbar a[href],.morph-links a[href],.morph-drawer a[href]').forEach(link => {
     if (!sameOrigin(link.href)) return;
     const path = new URL(link.href).pathname.replace(/\/$/, '') || '/';
     if (link.getAttribute('aria-current') === 'page' && path !== current) link.removeAttribute('aria-current');
@@ -184,7 +184,7 @@ function hideUnavailablePluginLinks() {
     { enabled: body.dataset.linksPlugin === 'true', matches: path => path === '/links' || path.startsWith('/links/') },
     { enabled: body.dataset.portfolioPlugin === 'true', matches: path => path === '/portfolio' || path.startsWith('/portfolio/') },
   ];
-  document.querySelectorAll('.navbar a[href],.mobile-menu a[href],.morph-links a[href],.footer a[href]').forEach(link => {
+  document.querySelectorAll('.navbar a[href],.mobile-menu a[href],.morph-links a[href],.morph-drawer a[href],.footer a[href]').forEach(link => {
     if (!sameOrigin(link.href)) return;
     const path = new URL(link.href).pathname;
     const unavailable = checks.some(check => !check.enabled && check.matches(path));
@@ -192,25 +192,54 @@ function hideUnavailablePluginLinks() {
   });
 }
 
+function setMorphDrawer(open) {
+  const drawer = document.getElementById('morph-menu-drawer');
+  if (!drawer) return;
+  drawer.classList.toggle('is-open', open);
+  drawer.setAttribute('aria-hidden', String(!open));
+  drawer.inert = !open;
+  document.querySelectorAll('.menu-toggle').forEach(button => {
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+  });
+}
+
 function initializeHeader() {
   document.addEventListener('click', event => {
+    const morphDrawer = document.getElementById('morph-menu-drawer');
+    if (morphDrawer?.classList.contains('is-open') && !event.target.closest('.navbar-morph')) setMorphDrawer(false);
     const themeButton = event.target.closest('.theme-toggle,.morph-theme');
     if (themeButton) { event.preventDefault(); toggleTheme(); return; }
     const menuButton = event.target.closest('.menu-toggle');
     if (menuButton) {
+      if (menuButton.closest('.navbar-morph')) {
+        const drawer = document.getElementById('morph-menu-drawer');
+        if (!drawer) return;
+        const open = !drawer.classList.contains('is-open');
+        if (open) {
+          document.getElementById('mobile-menu')?.classList.remove('is-open');
+          document.getElementById('search-panel')?.classList.remove('is-open');
+          document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
+        }
+        setMorphDrawer(open);
+        return;
+      }
       const menu = document.getElementById('mobile-menu');
       const open = menu?.classList.toggle('is-open') || false;
       if (open) {
         document.getElementById('search-panel')?.classList.remove('is-open');
-        document.querySelector('.search-toggle')?.setAttribute('aria-expanded', 'false');
+        document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
+        setMorphDrawer(false);
       }
-      menuButton.setAttribute('aria-expanded', String(open));
-      menuButton.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      document.querySelectorAll('.menu-toggle').forEach(button => {
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      });
       return;
     }
-    if (event.target.closest('.mobile-menu a')) {
+    if (event.target.closest('.mobile-menu a,.morph-drawer a')) {
       document.getElementById('mobile-menu')?.classList.remove('is-open');
-      document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+      setMorphDrawer(false);
     }
     const searchButton = event.target.closest('.search-toggle');
     const mobileSearch = event.target.closest('.mobile-search-link');
@@ -220,10 +249,10 @@ function initializeHeader() {
       if (!panel) { showToast('当前页面没有可筛选的文章列表'); return; }
       const open = mobileSearch ? true : !panel.classList.contains('is-open');
       panel.classList.toggle('is-open', open);
-      document.querySelector('.search-toggle')?.setAttribute('aria-expanded', String(open));
+      document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', String(open)));
       if (open) {
         document.getElementById('mobile-menu')?.classList.remove('is-open');
-        document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+        setMorphDrawer(false);
         window.setTimeout(() => document.getElementById('search-input')?.focus(), 0);
       }
     }
@@ -231,9 +260,9 @@ function initializeHeader() {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       document.getElementById('search-panel')?.classList.remove('is-open');
-      document.querySelector('.search-toggle')?.setAttribute('aria-expanded', 'false');
+      document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
       document.getElementById('mobile-menu')?.classList.remove('is-open');
-      document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+      setMorphDrawer(false);
     }
   });
   document.getElementById('search-form')?.addEventListener('submit', event => {
@@ -275,12 +304,33 @@ function initializeNavMorph() {
   originalClone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
   originalClone.setAttribute('aria-hidden', 'true'); originalClone.inert = true; originalLayer.append(originalClone); outer.append(originalLayer);
   const capsule = document.createElement('div'); capsule.className = 'morph-capsule'; capsule.setAttribute('aria-hidden', 'true'); capsule.inert = true;
+  const leftLinks = document.createElement('div'); leftLinks.className = 'morph-links morph-links-left';
+  [...(navbar.querySelector('.nav-links:not(.nav-links-right)')?.children || [])].forEach(child => {
+    if (child.tagName !== 'A') return;
+    const link = child.cloneNode(true); link.removeAttribute('id'); leftLinks.append(link);
+  });
+  capsule.append(leftLinks);
   const brandLink = document.createElement('a'); brandLink.className = 'morph-brand'; brandLink.href = brand.href; brandLink.innerHTML = brand.innerHTML; brandLink.setAttribute('aria-label', brand.getAttribute('aria-label') || '博客首页'); capsule.append(brandLink);
-  const links = document.createElement('div'); links.className = 'morph-links';
-  sources.forEach(source => { const link = document.createElement('a'); link.href = source.href; link.textContent = source.textContent.trim(); links.append(link); });
-  capsule.append(links);
-  if (document.querySelector('.theme-toggle')) { const toggle = document.createElement('button'); toggle.className = 'morph-theme'; toggle.type = 'button'; capsule.append(toggle); }
-  outer.append(capsule); body.append(outer);
+  const sideRight = document.createElement('div'); sideRight.className = 'morph-side-right';
+  const rightLinks = document.createElement('div'); rightLinks.className = 'morph-links morph-links-right';
+  [...(navbar.querySelector('.nav-links-right')?.children || [])].forEach(child => {
+    if (child.tagName !== 'A') return;
+    const link = child.cloneNode(true); link.removeAttribute('id'); rightLinks.append(link);
+  });
+  sideRight.append(rightLinks);
+  const actions = document.createElement('div'); actions.className = 'morph-actions';
+  navbar.querySelectorAll('.nav-actions .search-toggle,.nav-actions .theme-toggle,.nav-actions .menu-toggle').forEach(button => {
+    const clone = button.cloneNode(true); clone.removeAttribute('id'); actions.append(clone);
+  });
+  sideRight.append(actions); capsule.append(sideRight);
+  const drawer = document.createElement('div'); drawer.className = 'morph-drawer'; drawer.id = 'morph-menu-drawer'; drawer.setAttribute('aria-hidden', 'true'); drawer.inert = true;
+  const drawerInner = document.createElement('div'); drawerInner.className = 'morph-drawer-inner';
+  document.querySelectorAll('#mobile-menu .mobile-menu-group').forEach(group => {
+    const clone = group.cloneNode(true);
+    clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    drawerInner.append(clone);
+  });
+  drawer.append(drawerInner); outer.append(capsule); outer.append(drawer); body.append(outer);
   let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false;
   const start = 36, end = 150;
   function measure() { const rect = navbar.getBoundingClientRect(); baseTop = rect.top + scrollY; baseWidth = rect.width; baseHeight = rect.height; targetWidth = capsule.offsetWidth; targetHeight = capsule.offsetHeight; }
@@ -288,6 +338,7 @@ function initializeNavMorph() {
     ticking = false;
     const y = scrollY;
     if (y <= start) {
+      if (drawer.classList.contains('is-open')) setMorphDrawer(false);
       outer.classList.remove('is-active'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
       navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false; return;
     }
@@ -966,7 +1017,7 @@ function initializeSwup() {
   swup.hooks.on('visit:end', () => { completeSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); });
 }
 
 if (body.dataset.preload === 'true') {

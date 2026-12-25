@@ -51,15 +51,19 @@
   </nav>
   <div class="mobile-menu container" id="mobile-menu">
     <div class="mobile-menu-inner"><div class="mobile-menu-grid">
-      <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}">首页</a>
-      <th:block th:if="${navItems != null}" th:each="item : ${navItems}">
-        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
-        <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
-      </th:block>
-      <th:block th:if="${rightNavItems != null}" th:each="item : ${rightNavItems}">
-        <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
-        <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
-      </th:block>
+      <div class="mobile-menu-group" data-mobile-menu-group="left">
+        <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}">首页</a>
+        <th:block th:if="${navItems != null}" th:each="item : ${navItems}">
+          <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+          <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
+        </th:block>
+      </div>
+      <div class="mobile-menu-group" data-mobile-menu-group="right" th:if="${rightNavItems != null and !#lists.isEmpty(rightNavItems)}">
+        <th:block th:each="item : ${rightNavItems}">
+          <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+          <a th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="|— ${child.status.displayName}|">子菜单</a>
+        </th:block>
+      </div>
       <a href="#main-content" class="mobile-search-link" th:if="${theme.config.navigation.show_search}">搜索当前页</a>
     </div></div>
   </div>
@@ -75,7 +79,7 @@
   </div>
   <div class="footer-bottom container">
     <span th:text="${theme.config.footer.copyright}">© Tinye</span>
-    <a th:if="${theme.config.footer.show_powered}" href="https://halo.run" target="_blank" rel="noopener">Powered by Halo</a>
+    <span class="powered-by" th:if="${theme.config.footer.show_powered}">Powered by <a href="https://halo.run" target="_blank" rel="noopener">Halo</a> &amp; <a href="https://github.com/tinsur2005/Tinye" target="_blank" rel="noopener">Tinye</a></span>
     <a class="beian-link" th:if="${!#strings.isEmpty(theme.config.footer.icp)}" th:href="${theme.config.footer.icp_url}" target="_blank" rel="noopener" th:text="${theme.config.footer.icp}">ICP备案</a>
     <a class="beian-link" th:if="${!#strings.isEmpty(theme.config.footer.police)}" th:href="${theme.config.footer.police_url}" target="_blank" rel="noopener"><img th:src="${#strings.isEmpty(theme.config.footer.police_icon)} ? @{/assets/images/beian.png} : ${theme.config.footer.police_icon}" alt="" /><span th:text="${theme.config.footer.police}">公安备案</span></a>
   </div>
