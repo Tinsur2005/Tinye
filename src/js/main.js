@@ -466,12 +466,29 @@ function enhanceArticle(signal) {
   article.querySelectorAll('pre').forEach(pre => {
     const language = pre.querySelector('code')?.className.match(/language-([\w-]+)/)?.[1] || 'code';
     pre.dataset.language = language;
-    if (article.dataset.enableCopy === 'true' && !pre.querySelector(':scope > .copy-button')) {
+    let block = pre.closest('.code-block');
+    let bar = block?.querySelector(':scope > .code-block-bar');
+    if (!block) {
+      block = document.createElement('div'); block.className = 'code-block';
+      bar = document.createElement('div'); bar.className = 'code-block-bar';
+      const label = document.createElement('span'); label.className = 'code-block-lang'; label.textContent = language;
+      bar.append(label);
+      pre.before(block); block.append(bar); block.append(pre);
+    } else if (!bar) {
+      bar = document.createElement('div'); bar.className = 'code-block-bar';
+      const label = document.createElement('span'); label.className = 'code-block-lang'; label.textContent = language;
+      bar.append(label); block.prepend(bar);
+    } else {
+      let label = bar.querySelector('.code-block-lang');
+      if (!label) { label = document.createElement('span'); label.className = 'code-block-lang'; bar.prepend(label); }
+      label.textContent = language;
+    }
+    if (article.dataset.enableCopy === 'true' && !bar.querySelector('.copy-button')) {
       const button = document.createElement('button'); button.className = 'copy-button'; button.type = 'button'; button.textContent = '复制代码';
       button.addEventListener('click', async () => {
         try { await copyText(pre.querySelector('code')?.textContent || pre.textContent); button.textContent = '已复制'; showToast('代码已复制'); setTimeout(() => { button.textContent = '复制代码'; }, 1800); }
         catch { showToast('复制失败，请手动选择代码'); }
-      }, { signal }); pre.append(button);
+      }, { signal }); bar.append(button);
     }
   });
   article.querySelectorAll('a[href]').forEach(link => {
