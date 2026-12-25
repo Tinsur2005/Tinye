@@ -2,8 +2,6 @@ import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import lazyFishRowUrl from '../assets/lazy-fish-row.svg?url&no-inline';
 import lazyFishRowStaticUrl from '../assets/lazy-fish-row-static.svg?url&no-inline';
-import '@fontsource-variable/jost/wght.css';
-import '@fontsource-variable/familjen-grotesk/wght.css';
 import '../css/main.css';
 
 const root = document.documentElement;

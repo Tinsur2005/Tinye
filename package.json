@@ -15,8 +15,6 @@
     "package": "node scripts/package.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^5.3.1",
-    "@fontsource-variable/jost": "^5.3.1",
     "@halo-dev/content-css": "^2.28.0",
     "@swup/head-plugin": "^2.3.1",
     "swup": "^4.10.0"
