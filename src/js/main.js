@@ -17,6 +17,7 @@ let sharedTitle = null;
 let sharedTitleLink = null;
 let sharedTitleOriginalStyle = null;
 let sharedTitleTimer = 0;
+let articleLandingActive = false;
 let articleRevealTimer = 0;
 let toastTimer = 0;
 const heightAnimations = new WeakMap();
@@ -746,7 +747,16 @@ function scrollToArticleLanding() {
   if (!target) return false;
   const docTop = target.getBoundingClientRect().top + scrollY;
   window.scrollTo({ top: Math.max(0, docTop - articleLandingTop()), left: 0, behavior: 'auto' });
+  articleLandingActive = true;
   return true;
+}
+
+function settleArticleToTop() {
+  if (!articleLandingActive) return;
+  articleLandingActive = false;
+  if (reducedMotion.matches || scrollY <= 0) return;
+  // 过渡期间以当前视口顶部落点展开文章，结束后再平滑回到页面顶部，展示完整页头。
+  window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }
 
 function scheduleArticleReveal() {
@@ -775,7 +785,7 @@ function finishSharedTitle() {
   target.style.opacity = '0'; body.append(clone);
   const dx = targetRect.left - state.rect.left, dy = targetRect.top - state.rect.top, scale = targetRect.width / Math.max(1, state.rect.width);
   const animation = clone.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px,${dy}px) scale(${scale})` }], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-  animation.finished.catch(() => {}).finally(() => { clone.remove(); target.style.opacity = ''; scheduleArticleReveal(); });
+  animation.finished.catch(() => {}).finally(() => { clone.remove(); target.style.opacity = ''; scheduleArticleReveal(); settleArticleToTop(); });
 }
 
 function completeSharedTitle() {
@@ -785,11 +795,13 @@ function completeSharedTitle() {
   sharedTitle = null;
   if (!nativeMorph || !target) return;
   scheduleArticleReveal();
+  settleArticleToTop();
 }
 
 function cancelSharedTitle() {
   clearSharedTitle();
   sharedTitle = null;
+  articleLandingActive = false;
   clearTimeout(articleRevealTimer);
   root.classList.remove('article-entering', 'article-revealing');
 }
@@ -931,7 +943,7 @@ function initializeSwup() {
     return request;
   });
   swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
-    // 旧页面快照固定为当前视口：打开文章时只把新页标题定位到视口顶部内容区，不回到页面最顶端。
+    // 旧页面快照固定为当前视口；新页面瞬时归顶后拍摄，文章打开后保持完整页头与正常顶部布局。
     const previousBehavior = root.style.scrollBehavior;
     root.classList.add('is-instant-scroll');
     root.style.scrollBehavior = 'auto';
@@ -940,6 +952,7 @@ function initializeSwup() {
         refreshNavMorph?.();
         return true;
       }
+      articleLandingActive = false;
       const result = defaultHandler(visit, args);
       refreshNavMorph?.();
       return result;
@@ -958,7 +971,7 @@ function initializeSwup() {
   swup.hooks.on('visit:end', () => { completeSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { document.getElementById('mobile-menu')?.classList.remove('is-open'); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); });
 }
 
 if (body.dataset.preload === 'true') {
