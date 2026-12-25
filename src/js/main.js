@@ -560,37 +560,159 @@ function initializeApplicationForm() {
 
 const codeTokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g;
 
-function highlightHeroCodeLine(target) {
-  const text = target.textContent || '';
+function heroCodeSegments(text) {
   const trimmed = text.trim();
-  if (!trimmed) return;
-  if (trimmed.startsWith('//') || trimmed.startsWith('#')) {
-    const comment = document.createElement('span'); comment.className = 'code-comment'; comment.textContent = text;
-    target.replaceChildren(comment); return;
-  }
-  const fragment = document.createDocumentFragment();
-  let last = 0; let match; codeTokenPattern.lastIndex = 0;
+  if (!trimmed) return [];
+  if (trimmed.startsWith('//') || trimmed.startsWith('#')) return [{ text, className: 'code-comment' }];
+  const segments = [];
+  let last = 0;
+  let match;
+  codeTokenPattern.lastIndex = 0;
   while ((match = codeTokenPattern.exec(text)) !== null) {
-    if (match.index > last) fragment.append(text.slice(last, match.index));
-    const token = document.createElement('span');
+    if (match.index > last) segments.push({ text: text.slice(last, match.index), className: '' });
     if (match[1]) {
-      token.className = match[2] ? 'code-key' : 'code-string';
-      token.textContent = match[1];
-      fragment.append(token);
-      if (match[2]) fragment.append(match[2]);
+      segments.push({ text: match[1], className: match[2] ? 'code-key' : 'code-string' });
+      if (match[2]) segments.push({ text: match[2], className: '' });
     } else {
-      token.className = 'code-value';
-      token.textContent = match[0];
-      fragment.append(token);
+      segments.push({ text: match[0], className: 'code-value' });
     }
     last = match.index + match[0].length;
   }
-  if (last < text.length) fragment.append(text.slice(last));
+  if (last < text.length) segments.push({ text: text.slice(last), className: '' });
+  return segments;
+}
+
+function highlightHeroCodeLine(target) {
+  const text = target.textContent || '';
+  const segments = heroCodeSegments(text);
+  if (!segments.length) { target.replaceChildren(); return; }
+  const fragment = document.createDocumentFragment();
+  segments.forEach(segment => {
+    if (!segment.className) { fragment.append(segment.text); return; }
+    const token = document.createElement('span');
+    token.className = segment.className;
+    token.textContent = segment.text;
+    fragment.append(token);
+  });
   target.replaceChildren(fragment);
+}
+
+function heroCodeChars(text) {
+  const chars = [];
+  heroCodeSegments(text).forEach(segment => {
+    for (const char of segment.text) chars.push({ char, className: segment.className });
+  });
+  return chars;
 }
 
 function enhanceHeroCode() {
   document.querySelectorAll('.code-window .code-line .code-text').forEach(highlightHeroCodeLine);
+}
+
+function typewriterDelay(ms, signal) {
+  return new Promise(resolve => {
+    if (signal?.aborted) { resolve(); return; }
+    const timer = window.setTimeout(done, ms);
+    function done() {
+      window.clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }
+    function abort() {
+      window.clearTimeout(timer);
+      resolve();
+    }
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+}
+
+function keepTypewriterCursorVisible(cursor) {
+  const pre = cursor.closest('pre');
+  if (!pre) return;
+  const preRect = pre.getBoundingClientRect();
+  const cursorRect = cursor.getBoundingClientRect();
+  const padding = Number.parseFloat(getComputedStyle(pre).paddingRight) || 0;
+  const visibleRight = preRect.right - padding - 6;
+  if (cursorRect.right > visibleRight) pre.scrollLeft += cursorRect.right - visibleRight + 14;
+}
+
+async function initializeHeroTypewriter(signal) {
+  const tagline = document.querySelector('.hero-tagline');
+  const codeWindow = document.querySelector('.hero .code-window');
+  if (!tagline && !codeWindow) return;
+  const taglineText = tagline?.querySelector(':scope > span:not(.typing-cursor)') || null;
+  const taglineFull = taglineText ? taglineText.dataset.typewriterText ?? taglineText.textContent : '';
+  if (taglineText) taglineText.dataset.typewriterText = taglineFull;
+  const codeLines = codeWindow ? [...codeWindow.querySelectorAll('.code-line')].map(line => {
+    const target = line.querySelector('.code-text');
+    if (!target) return null;
+    const text = target.dataset.typewriterText ?? target.textContent ?? '';
+    target.dataset.typewriterText = text;
+    return { line, target, text };
+  }).filter(Boolean) : [];
+  if (reducedMotion.matches) {
+    if (taglineText) taglineText.textContent = taglineFull;
+    codeLines.forEach(item => {
+      item.target.textContent = item.text;
+      highlightHeroCodeLine(item.target);
+    });
+    return;
+  }
+  if (signal?.aborted) return;
+  if (taglineText) taglineText.replaceChildren();
+  let codeCursor = null;
+  if (codeLines.length) {
+    codeLines.forEach(item => item.target.replaceChildren());
+    codeCursor = codeWindow.querySelector('.code-cursor');
+    if (!codeCursor) {
+      codeCursor = document.createElement('span');
+      codeCursor.className = 'typing-cursor code-cursor';
+      codeCursor.setAttribute('aria-hidden', 'true');
+    }
+    codeLines[0].line.append(codeCursor);
+  }
+  await typewriterDelay(140, signal);
+  if (signal?.aborted) return;
+  const taglineChars = taglineText ? Array.from(taglineFull) : [];
+  const codeScripts = codeLines.map(item => heroCodeChars(item.text));
+  const typeTagline = async () => {
+    if (!taglineText) return;
+    for (const char of taglineChars) {
+      if (signal?.aborted) return;
+      taglineText.append(char);
+      await typewriterDelay(50, signal);
+    }
+  };
+  const typeCode = async () => {
+    if (!codeLines.length) return;
+    const linePause = 70;
+    for (let lineIndex = 0; lineIndex < codeLines.length; lineIndex += 1) {
+      const item = codeLines[lineIndex];
+      if (signal?.aborted) return;
+      const pre = item.line.closest('pre');
+      if (pre) pre.scrollLeft = 0;
+      item.line.append(codeCursor);
+      codeCursor.style.visibility = '';
+      let run = null;
+      let activeClass = null;
+      for (const entry of codeScripts[lineIndex]) {
+        if (signal?.aborted) return;
+        if (!run || entry.className !== activeClass) {
+          run = document.createElement('span');
+          if (entry.className) run.className = entry.className;
+          item.target.append(run);
+          activeClass = entry.className;
+        }
+        run.append(entry.char);
+        keepTypewriterCursorVisible(codeCursor);
+        await typewriterDelay(18, signal);
+      }
+      if (signal?.aborted) return;
+      highlightHeroCodeLine(item.target);
+      if (lineIndex < codeLines.length - 1) await typewriterDelay(linePause, signal);
+    }
+  };
+  await Promise.all([typeTagline(), typeCode()]);
 }
 
 function lazyImagesEnabled() {
@@ -762,7 +884,7 @@ function observeLazyImages(nodes, signal) {
 function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
-  enhanceHeroCode();
+  initializeHeroTypewriter(pageAbort.signal);
   enhanceArticle(pageAbort.signal);
   initializePopularPosts(pageAbort.signal);
   initializeApplicationForm();
