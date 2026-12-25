@@ -9,6 +9,8 @@ spec:
     website: https://www.tinsur.cn
   description: 浅蓝灰程序员个人博客主题，支持无刷新切换、文章标题共享过渡与高度自定义。
   homepage: https://www.tinsur.cn
+  repo: https://github.com/tinsur2005/Tinye
+  issues: https://github.com/tinsur2005/Tinye/issues
   logo: /themes/Tinye/assets/images/icon.svg
   settingName: tinye-settings
   configMapName: tinye-configmap
@@ -20,5 +22,5 @@ spec:
         description: 个人介绍、GitHub 贡献、技术栈与我的项目
         file: page_about.html
   license:
-    - name: MIT
-      url: https://opensource.org/licenses/MIT
+    - name: GPL-3.0
+      url: https://www.gnu.org/licenses/gpl-3.0.html
