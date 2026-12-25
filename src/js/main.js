@@ -715,6 +715,116 @@ async function initializeHeroTypewriter(signal) {
   await Promise.all([typeTagline(), typeCode()]);
 }
 
+function renderGithubCalendar(container, contributions) {
+  const byDate = new Map();
+  contributions.forEach(item => {
+    if (!item?.date) return;
+    byDate.set(item.date, {
+      count: Math.max(0, Number(item.count) || 0),
+      level: Math.min(4, Math.max(0, Number(item.level) || 0))
+    });
+  });
+  const dates = [...byDate.keys()].sort();
+  if (!dates.length) return false;
+  const parseDate = key => {
+    const [year, month, day] = key.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+  const formatDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const start = parseDate(dates[0]);
+  start.setDate(start.getDate() - start.getDay());
+  const end = parseDate(dates[dates.length - 1]);
+  end.setDate(end.getDate() + (6 - end.getDay()));
+  const weeks = [];
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const week = [];
+    for (let day = 0; day < 7; day += 1) {
+      const key = formatDate(cursor);
+      const entry = byDate.get(key);
+      week.push({ date: key, count: entry?.count || 0, level: entry?.level || 0 });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push(week);
+  }
+  const cellSize = 10;
+  const step = 12;
+  const left = 32;
+  const top = 22;
+  const width = left + weeks.length * step - 2;
+  const height = top + 7 * step - 2;
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthLabels = [];
+  let lastLabelIndex = -10;
+  weeks.forEach((week, index) => {
+    const firstOfMonth = week.find(day => parseDate(day.date).getDate() === 1);
+    if (!firstOfMonth) return;
+    if (index - lastLabelIndex < 3) return;
+    monthLabels.push({ index, label: monthNames[parseDate(firstOfMonth.date).getMonth()] });
+    lastLabelIndex = index;
+  });
+  const firstMonth = parseDate(dates[0]).getMonth();
+  if (!monthLabels.length || monthLabels[0].index > 1) {
+    monthLabels.unshift({ index: 0, label: monthNames[firstMonth] });
+  }
+  const monthMarkup = monthLabels.map(item => `<text class="github-month" x="${left + item.index * step}" y="14">${item.label}</text>`).join('');
+  const dayMarkup = [[1, 'Mon'], [3, 'Wed'], [5, 'Fri']].map(([row, label]) => `<text class="github-day" x="0" y="${top + row * step + 10}">${label}</text>`).join('');
+  const cellMarkup = weeks.map((week, weekIndex) => week.map((day, dayIndex) => `<rect class="github-cell github-level-${day.level}" x="${left + weekIndex * step}" y="${top + dayIndex * step}" width="${cellSize}" height="${cellSize}" rx="2"><title>${day.date} · ${day.count} 次贡献</title></rect>`).join('')).join('');
+  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="GitHub 提交日历"><g>${monthMarkup}${dayMarkup}${cellMarkup}</g></svg>`;
+  return true;
+}
+
+function initializeGithubCalendar(signal) {
+  const card = document.querySelector('.github-card[data-github-user]');
+  if (!card) return;
+  const calendar = card.querySelector('[data-github-calendar]');
+  const totalLabel = card.querySelector('[data-github-total]');
+  const username = (card.dataset.githubUser || '').trim().replace(/^@+/, '');
+  if (!calendar || !username) return;
+  const renderState = message => {
+    calendar.replaceChildren();
+    const state = document.createElement('div');
+    state.className = 'github-state';
+    state.textContent = message;
+    calendar.append(state);
+  };
+  const draw = data => {
+    const contributions = Array.isArray(data?.contributions) ? data.contributions : [];
+    if (!contributions.length || !renderGithubCalendar(calendar, contributions)) {
+      renderState('暂时无法获取 GitHub 贡献数据');
+      if (totalLabel) totalLabel.textContent = '数据加载失败';
+      return;
+    }
+    const total = typeof data.total === 'number' ? data.total : data.total?.lastYear ?? contributions.reduce((sum, day) => sum + (Number(day.count) || 0), 0);
+    if (totalLabel) totalLabel.textContent = `近一年 ${total} 次贡献`;
+  };
+  const cacheKey = `tinye-github-${username.toLowerCase()}`;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+    if (cached?.payload && cached?.time && Date.now() - cached.time < 1800000) {
+      draw(cached.payload);
+      return;
+    }
+  } catch {}
+  renderState('正在加载贡献日历…');
+  if (totalLabel) totalLabel.textContent = '正在统计…';
+  fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`, { signal })
+    .then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then(data => {
+      if (signal?.aborted) return;
+      try { sessionStorage.setItem(cacheKey, JSON.stringify({ time: Date.now(), payload: data })); } catch {}
+      draw(data);
+    })
+    .catch(error => {
+      if (signal?.aborted || error?.name === 'AbortError') return;
+      renderState('暂时无法获取 GitHub 贡献数据');
+      if (totalLabel) totalLabel.textContent = '数据加载失败';
+    });
+}
+
 function lazyImagesEnabled() {
   return body.dataset.imageLazy !== 'false';
 }
@@ -886,6 +996,7 @@ function initializePage(isNavigation = false) {
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
   initializeHeroTypewriter(pageAbort.signal);
   enhanceArticle(pageAbort.signal);
+  initializeGithubCalendar(pageAbort.signal);
   initializePopularPosts(pageAbort.signal);
   initializeApplicationForm();
   setupLazyImages(pageAbort.signal);

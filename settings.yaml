@@ -306,22 +306,24 @@ spec:
           label: 个人介绍
           value: 一名喜欢把复杂问题写清楚的全栈开发者，关注后端架构、前端体验和开发效率。
         - $formkit: text
-          name: work_title
-          label: 工作方式标题
-          value: 我怎样工作
-        - $formkit: array
-          name: work_items
-          label: 工作方式条目
-          value:
-            - { name: 先理解问题，再选择技术, description: 先明确目标、边界和真实使用场景，再决定实现方案。 }
-            - { name: 重视可维护性与真实体验, description: 同时关注代码结构、访问性能和用户实际操作感受。 }
-            - { name: 记录过程，也沉淀方法, description: 把排错过程和有效方案整理成可以复用的经验。 }
-          addLabel: 添加条目
-          itemLabels:
-            - { type: text, label: $value.name }
-          children:
-            - { $formkit: text, name: name, label: 条目标题, value: "" }
-            - { $formkit: textarea, name: description, label: 条目说明, value: "" }
+          name: github_id
+          label: GitHub 用户名
+          value: tinsur2005
+          help: 用于在关于页右侧展示 GitHub 提交日历；填写 GitHub 用户名，留空则不显示。
+        - $formkit: switch
+          name: show_content
+          label: 显示页面正文
+          value: true
+          help: 控制是否渲染 Halo 后台编辑“关于我”页面时填写的正文内容。
+        - $formkit: select
+          name: content_position
+          label: 正文显示位置
+          value: before_projects
+          options:
+            - { label: 个人介绍下方（技术栈上方）, value: after_hero }
+            - { label: 常用技术栈下方（项目上方）, value: before_projects }
+            - { label: 我的项目下方（评论上方）, value: after_projects }
+          help: 选择正文内容插入到对应页面区块之间。
         - $formkit: text
           name: stack_title
           label: 技术栈标题
@@ -365,30 +367,6 @@ spec:
             - { $formkit: text, name: tech, label: 技术项（逗号分隔）, value: "" }
             - { $formkit: text, name: url, label: 项目链接, value: "" }
             - { $formkit: text, name: repo_url, label: 仓库链接, value: "" }
-        - $formkit: text
-          name: writing_title
-          label: 写作方向标题
-          value: 我在这里写什么
-        - $formkit: textarea
-          name: writing_text
-          label: 写作方向内容
-          value: 项目实战、性能优化、工程化与一些值得复盘的问题。
-        - $formkit: text
-          name: now_title
-          label: 当前关注标题
-          value: 最近在关注
-        - $formkit: textarea
-          name: now_text
-          label: 当前关注内容
-          value: AI 应用开发、微服务治理和更顺手的开发工作流。
-        - $formkit: text
-          name: contact_title
-          label: 联系方式标题
-          value: 联系我
-        - $formkit: textarea
-          name: contact_text
-          label: 联系方式说明
-          value: 如果你也在解决类似的问题，欢迎交流。
 
     - group: links
       label: 友情链接

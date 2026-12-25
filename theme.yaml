@@ -9,7 +9,7 @@ spec:
     website: https://www.tinsur.cn
   description: 浅蓝灰程序员个人博客主题，支持无刷新切换、文章标题共享过渡与高度自定义。
   homepage: https://www.tinsur.cn
-  logo: /assets/images/avatar.svg
+  logo: /themes/Tinye/assets/images/icon.svg
   settingName: tinye-settings
   configMapName: tinye-configmap
   version: 1.0.0
@@ -17,7 +17,7 @@ spec:
   customTemplates:
     page:
       - name: 关于
-        description: 个人介绍、技术栈、我的项目与联系方式
+        description: 个人介绍、GitHub 贡献、技术栈与我的项目
         file: page_about.html
   license:
     - name: MIT
