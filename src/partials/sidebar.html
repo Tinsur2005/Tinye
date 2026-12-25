@@ -8,9 +8,17 @@
       <div><div class="stat-value" th:text="${stats.visit}">0</div><div class="stat-label">累计阅读</div></div>
     </div>
   </section>
-  <section class="widget" th:if="${theme.config.home.show_hot}" data-hot-posts th:attr="data-count=${theme.config.home.hot_count},data-show-views=${theme.config.post.show_views}">
-    <h2 class="sidebar-title">热门文章</h2>
-    <ol class="hot-list"><li class="hot-loading muted">正在按真实浏览量整理…</li></ol>
+  <section class="widget" th:if="${theme.config.home.show_latest_comments && haloCommentEnabled}" th:with="latestComments=${commentFinder.list({ page: 1, size: theme.config.home.latest_comments_count, sort: {'spec.creationTime,desc'} })}">
+    <h2 class="sidebar-title">最新评论</h2>
+    <ol class="latest-list">
+      <li class="latest-item" th:each="comment : ${latestComments.items}">
+        <a th:href="@{${comment.permalink}}" th:attr="title=${(comment.owner != null ? comment.owner.displayName : '访客') + ' 的评论'}">
+          <span class="latest-text" th:text="${#strings.isEmpty(comment.spec.raw) ? '查看评论' : #strings.trim(comment.spec.raw)}">评论内容</span>
+          <span class="latest-meta"><span th:if="${comment.owner != null}" th:text="${comment.owner.displayName}">访客</span><th:block th:if="${comment.spec.creationTime != null}"><span th:if="${comment.owner != null}" aria-hidden="true"> · </span><time th:datetime="${#temporals.formatISO(comment.spec.creationTime)}" th:text="${#temporals.format(comment.spec.creationTime, 'yyyy-MM-dd')}">日期</time></th:block></span>
+        </a>
+      </li>
+      <li class="muted" th:if="${latestComments == null || #lists.isEmpty(latestComments.items)}">暂无评论。</li>
+    </ol>
   </section>
   <section class="widget" th:if="${theme.config.home.show_tags}" th:with="tagPage=${tagFinder.list(1,theme.config.home.tag_count)}">
     <h2 class="sidebar-title">常用标签</h2>

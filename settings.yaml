@@ -271,12 +271,12 @@ spec:
           label: 显示博客统计
           value: true
         - $formkit: switch
-          name: show_hot
-          label: 显示热门文章
+          name: show_latest_comments
+          label: 显示最新评论
           value: true
         - $formkit: number
-          name: hot_count
-          label: 热门文章数量
+          name: latest_comments_count
+          label: 最新评论数量
           value: 4
           min: 1
           max: 10
@@ -310,6 +310,16 @@ spec:
           name: show_post_nav
           label: 显示上下篇
           value: true
+        - $formkit: switch
+          name: show_latest_posts
+          label: 显示侧栏最新发布
+          value: true
+        - $formkit: number
+          name: latest_posts_count
+          label: 侧栏最新发布数量
+          value: 4
+          min: 1
+          max: 10
         - $formkit: switch
           name: show_views
           label: 显示访问量

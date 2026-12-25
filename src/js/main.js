@@ -395,66 +395,6 @@ async function copyText(text) {
   const copied = document.execCommand('copy'); area.remove(); if (!copied) throw new Error('copy failed');
 }
 
-function initializePopularPosts(signal) {
-  document.querySelectorAll('[data-hot-posts]').forEach(async (widget) => {
-    const list = widget.querySelector('.hot-list');
-    if (!list || !widget.getClientRects().length) return;
-    try {
-      const posts = [];
-      let page = 1;
-      let hasNext = true;
-      while (hasNext) {
-        const response = await fetch(`/apis/api.content.halo.run/v1alpha1/posts?page=${page}&size=100`, {
-          headers: { Accept: 'application/json' },
-          credentials: 'same-origin',
-          signal
-        });
-        if (!response.ok) throw new Error(`Post API ${response.status}`);
-        const data = await response.json();
-        posts.push(...(Array.isArray(data.items) ? data.items : []));
-        hasNext = data.hasNext === true && page < Number(data.totalPages || page);
-        page += 1;
-      }
-      if (signal.aborted) return;
-      const count = Math.max(1, Number(widget.dataset.count || 5));
-      const showViews = widget.dataset.showViews === 'true';
-      const popular = posts
-        .filter((post) => post?.status?.permalink && post?.spec?.title)
-        .sort((a, b) => Number(b.stats?.visit || 0) - Number(a.stats?.visit || 0))
-        .slice(0, count);
-      list.replaceChildren();
-      if (!popular.length) {
-        const empty = document.createElement('li');
-        empty.className = 'muted';
-        empty.textContent = '暂无公开文章。';
-        list.append(empty);
-        return;
-      }
-      popular.forEach((post) => {
-        const item = document.createElement('li');
-        item.className = 'hot-item';
-        const link = document.createElement('a');
-        link.href = post.status.permalink;
-        link.textContent = post.spec.title;
-        item.append(link);
-        if (showViews) {
-          const views = document.createElement('span');
-          views.className = 'hot-date';
-          views.textContent = `${Number(post.stats?.visit || 0)} 次阅读`;
-          item.append(views);
-        }
-        list.append(item);
-      });
-    } catch (error) {
-      if (error.name === 'AbortError' || signal.aborted) return;
-      list.replaceChildren();
-      const failure = document.createElement('li');
-      failure.className = 'muted';
-      failure.textContent = '暂时无法读取热门文章。';
-      list.append(failure);
-    }
-  });
-}
 
 function splitTableRow(line) {
   let row = line.trim();
@@ -1115,7 +1055,6 @@ function initializePage(isNavigation = false) {
   repairProjectTables();
   enhanceArticle(pageAbort.signal);
   initializeGithubCalendar(pageAbort.signal);
-  initializePopularPosts(pageAbort.signal);
   initializeApplicationForm();
   setupLazyImages(pageAbort.signal);
   initializeCommentScripts(document.getElementById('swup'), isNavigation);
@@ -1414,7 +1353,7 @@ document.addEventListener('click', event => {
     titleRef = titleSource;
   }
   if (!titleSource) {
-    titleSource = event.target.closest('.hot-item a');
+    titleSource = event.target.closest('.latest-item a');
     titleRef = titleSource;
   }
   if (!titleSource) {
