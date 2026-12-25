@@ -456,6 +456,122 @@ function initializePopularPosts(signal) {
   });
 }
 
+function splitTableRow(line) {
+  let row = line.trim();
+  if (row.startsWith('|')) row = row.slice(1);
+  if (row.endsWith('|')) row = row.slice(0, -1);
+  const cells = [];
+  let current = '';
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < row.length; i++) {
+    const char = row[i];
+    if (char === '\\' && row[i + 1] === '|') { current += '|'; i++; continue; }
+    if (quote) { current += char; if (char === quote) quote = ''; continue; }
+    if (char === '"' || char === "'") { quote = char; current += char; continue; }
+    if (char === '<') { depth++; current += char; continue; }
+    if (char === '>' && depth > 0) { depth--; current += char; continue; }
+    if (char === '|' && depth === 0) { cells.push(current.trim()); current = ''; continue; }
+    current += char;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function isTableSeparator(line) {
+  const cells = splitTableRow(line);
+  return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s+/g, '')));
+}
+
+function buildMarkdownTable(lines) {
+  const header = splitTableRow(lines[0]);
+  const separators = splitTableRow(lines[1]);
+  if (header.length < 2 || separators.length !== header.length) return null;
+  const alignments = separators.map(cell => {
+    const value = cell.replace(/\s+/g, '');
+    if (value.startsWith(':') && value.endsWith(':')) return 'center';
+    if (value.endsWith(':')) return 'right';
+    if (value.startsWith(':')) return 'left';
+    return '';
+  });
+  const table = document.createElement('table');
+  const head = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  header.forEach((cell, index) => {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.innerHTML = cell;
+    if (alignments[index]) th.style.textAlign = alignments[index];
+    headRow.append(th);
+  });
+  head.append(headRow);
+  table.append(head);
+  const body = document.createElement('tbody');
+  lines.slice(2).forEach(line => {
+    const cells = splitTableRow(line);
+    if (!cells.some(cell => cell)) return;
+    const row = document.createElement('tr');
+    header.forEach((_, index) => {
+      const td = document.createElement('td');
+      td.innerHTML = cells[index] || '';
+      if (alignments[index]) td.style.textAlign = alignments[index];
+      row.append(td);
+    });
+    body.append(row);
+  });
+  table.append(body);
+  return table;
+}
+
+function repairProjectTables() {
+  const content = document.querySelector('.project-detail-content');
+  if (!content) return;
+  const parents = new Set([...content.querySelectorAll('p')].map(paragraph => paragraph.parentElement));
+  parents.forEach(parent => {
+    let run = [];
+    const flush = () => {
+      if (!run.length) return;
+      const entries = [];
+      run.forEach(paragraph => {
+        const indices = [];
+        paragraph.innerHTML.replace(/<br\s*\/?>/gi, '\n').split(/\r?\n/).map(line => line.trim()).filter(Boolean).forEach(line => {
+          indices.push(entries.length);
+          entries.push({ line, paragraph });
+        });
+        paragraph._tableLineIndices = indices;
+      });
+      let index = 0;
+      while (index < entries.length) {
+        if (!entries[index].line.includes('|') || index + 1 >= entries.length || !isTableSeparator(entries[index + 1].line)) { index++; continue; }
+        const header = splitTableRow(entries[index].line);
+        const separators = splitTableRow(entries[index + 1].line);
+        if (header.length < 2 || separators.length !== header.length) { index++; continue; }
+        let end = index + 2;
+        while (end < entries.length && entries[end].line.includes('|')) end++;
+        const involved = [...new Set(entries.slice(index, end).map(entry => entry.paragraph))];
+        const valid = involved.every(paragraph => paragraph._tableLineIndices.every(lineIndex => lineIndex >= index && lineIndex < end));
+        if (!valid) { index++; continue; }
+        const table = buildMarkdownTable(entries.slice(index, end).map(entry => entry.line));
+        if (table) {
+          const wrap = document.createElement('div');
+          wrap.className = 'table-wrap';
+          wrap.append(table);
+          involved[0].before(wrap);
+          involved.forEach(paragraph => paragraph.remove());
+        }
+        index = end;
+      }
+      run.forEach(paragraph => { delete paragraph._tableLineIndices; });
+      run = [];
+    };
+    [...parent.children].forEach(child => {
+      if (child.tagName === 'P') run.push(child);
+      else flush();
+    });
+    flush();
+  });
+}
+
 function enhanceArticle(signal) {
   const article = document.getElementById('article-content');
   if (!article) return;
@@ -996,6 +1112,7 @@ function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
   initializeHeroTypewriter(pageAbort.signal);
+  repairProjectTables();
   enhanceArticle(pageAbort.signal);
   initializeGithubCalendar(pageAbort.signal);
   initializePopularPosts(pageAbort.signal);
