@@ -4,7 +4,7 @@
     <link rel="canonical" th:if="${theme.config.seo.enable_canonical && !hasFilters && currentPage == 1}" th:href="|${site.url}/portfolio|" />
     <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${theme.config.portfolio.title}" /><meta property="og:description" th:content="${theme.config.portfolio.description}" /></th:block>
   </template>
-  <header class="page-head container"><div class="page-head-row"><div><h1 th:text="${theme.config.portfolio.title}">项目作品</h1><p th:text="${theme.config.portfolio.description}">项目描述</p></div><span class="page-summary" th:text="|共 ${totalProjects} 个项目|"></span></div></header>
+  <section class="page-head container" aria-label="页面标题"><div class="page-head-row"><div><h1 th:text="${theme.config.portfolio.title}">项目作品</h1><p th:text="${theme.config.portfolio.description}">项目描述</p></div><span class="page-summary" th:text="|共 ${totalProjects} 个项目|"></span></div></section>
   <main class="archive-view container" id="main-content">
     <form class="portfolio-filters" method="get" action="/portfolio" role="search" aria-label="筛选项目">
       <label class="form-field">搜索项目<input type="search" name="keyword" th:value="${filters.keyword}" placeholder="名称、简介或项目标识" /></label>

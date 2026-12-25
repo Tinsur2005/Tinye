@@ -5,6 +5,11 @@ export interface RequiredPlugin {
   name: string;
   displayName: string;
   purpose: string;
+  minVersion: string;
+}
+
+export interface PluginCheckItem extends RequiredPlugin {
+  installedVersion?: string;
 }
 
 export const REQUIRED_PLUGINS: RequiredPlugin[] = [
@@ -12,28 +17,64 @@ export const REQUIRED_PLUGINS: RequiredPlugin[] = [
     name: "PluginLinks",
     displayName: "链接管理",
     purpose: "友链页面（/links）与友链申请功能",
+    minVersion: "2.3.0",
   },
   {
     name: "portfolio",
     displayName: "项目集",
     purpose: "项目列表（/portfolio）、项目详情与关于页项目卡片",
+    minVersion: "1.3.1",
   },
 ];
 
 const loading = ref(true);
 const error = ref("");
-const missing = ref<RequiredPlugin[]>([]);
-const installed = ref<RequiredPlugin[]>([]);
+const missing = ref<PluginCheckItem[]>([]);
+const outdated = ref<PluginCheckItem[]>([]);
+const installed = ref<PluginCheckItem[]>([]);
 const refreshed = ref("");
 let loaded = false;
 
 interface PluginResource {
   metadata?: { name?: string };
+  spec?: { version?: string };
   status?: { phase?: string };
 }
 
-async function fetchStartedPlugins() {
-  const started = new Set<string>();
+interface PluginState {
+  version: string;
+  started: boolean;
+}
+
+function parseVersion(value: string) {
+  const cleaned = value.trim().replace(/^v/i, "");
+  const [core, prerelease = null] = cleaned.split("-", 2);
+  const parts = core.split(".").map(part => {
+    const parsed = Number.parseInt(part, 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  });
+  while (parts.length < 3) parts.push(0);
+  return { parts, prerelease };
+}
+
+export function isVersionAtLeast(version: string, minimum: string) {
+  const current = parseVersion(version);
+  const required = parseVersion(minimum);
+  for (let index = 0; index < 3; index += 1) {
+    if (current.parts[index] !== required.parts[index]) {
+      return current.parts[index] > required.parts[index];
+    }
+  }
+  if (current.prerelease && !required.prerelease) return false;
+  if (!current.prerelease && required.prerelease) return true;
+  if (current.prerelease && required.prerelease) {
+    return current.prerelease.localeCompare(required.prerelease) >= 0;
+  }
+  return true;
+}
+
+async function fetchPlugins() {
+  const plugins = new Map<string, PluginState>();
   let page = 1;
   let totalPages = 1;
   do {
@@ -42,23 +83,42 @@ async function fetchStartedPlugins() {
     });
     const items: PluginResource[] = Array.isArray(data?.items) ? data.items : [];
     items.forEach(item => {
-      if (item?.status?.phase === "STARTED" && item.metadata?.name) {
-        started.add(item.metadata.name);
-      }
+      const name = item?.metadata?.name;
+      if (!name) return;
+      plugins.set(name, {
+        version: item.spec?.version || "",
+        started: item.status?.phase === "STARTED",
+      });
     });
     totalPages = Math.max(1, Number(data?.totalPages || 1));
     page += 1;
   } while (page <= totalPages && page <= 10);
-  return started;
+  return plugins;
 }
 
 async function refresh() {
   loading.value = true;
   error.value = "";
   try {
-    const started = await fetchStartedPlugins();
-    missing.value = REQUIRED_PLUGINS.filter(plugin => !started.has(plugin.name));
-    installed.value = REQUIRED_PLUGINS.filter(plugin => started.has(plugin.name));
+    const plugins = await fetchPlugins();
+    const missingItems: PluginCheckItem[] = [];
+    const outdatedItems: PluginCheckItem[] = [];
+    const readyItems: PluginCheckItem[] = [];
+    REQUIRED_PLUGINS.forEach(plugin => {
+      const state = plugins.get(plugin.name);
+      if (!state?.started) {
+        missingItems.push(plugin);
+        return;
+      }
+      if (!state.version || !isVersionAtLeast(state.version, plugin.minVersion)) {
+        outdatedItems.push({ ...plugin, installedVersion: state.version || "未知" });
+        return;
+      }
+      readyItems.push({ ...plugin, installedVersion: state.version });
+    });
+    missing.value = missingItems;
+    outdated.value = outdatedItems;
+    installed.value = readyItems;
     refreshed.value = new Date().toLocaleTimeString("zh-CN", { hour12: false });
   } catch (cause: unknown) {
     const status = (cause as { response?: { status?: number } })?.response?.status;
@@ -66,6 +126,7 @@ async function refresh() {
       ? "当前账号没有查看插件列表的权限，请联系管理员确认必需插件是否已安装。"
       : "暂时无法读取插件状态，请稍后重试。";
     missing.value = REQUIRED_PLUGINS.slice();
+    outdated.value = [];
     installed.value = [];
   } finally {
     loading.value = false;
@@ -77,5 +138,5 @@ export function usePluginCheck() {
     loaded = true;
     void refresh();
   }
-  return { loading, error, missing, installed, refreshed, refresh };
+  return { loading, error, missing, outdated, installed, refreshed, refresh };
 }

@@ -34,6 +34,7 @@
     </script>
   </template>
 
+  <main id="main-content">
   <section class="article-hero article-hero-band" th:classappend="${theme.config.post.show_cover && !#strings.isEmpty(post.spec.cover)} ? 'has-cover'">
     <div class="article-hero-layout container">
       <div class="article-heading">
@@ -56,7 +57,7 @@
     </div>
   </section>
 
-  <main class="article-layout container article-content-reveal" id="main-content" th:attr="data-progress=${theme.config.post.enable_progress}">
+  <div class="article-layout container article-content-reveal" th:attr="data-progress=${theme.config.post.enable_progress}">
     <article class="article-body" id="article-content" th:attr="data-enable-copy=${theme.config.post.enable_copy}">
       <div class="halo-content" th:utext="${post.content.content}">正文</div>
       <div class="article-tags" th:if="${theme.config.post.show_tags && !#lists.isEmpty(post.tags)}"><a th:each="tag : ${post.tags}" th:href="@{${tag.status.permalink}}" th:text="|# ${tag.spec.displayName}|">标签</a></div>
@@ -74,5 +75,6 @@
       <section class="widget toc-widget" th:if="${theme.config.post.show_toc}"><h2 class="sidebar-title">文章目录</h2><nav class="toc" id="article-toc" aria-label="文章目录"><span class="muted">正在生成目录…</span></nav></section>
       <section class="widget" data-hot-posts th:attr="data-count=4,data-show-views=${theme.config.post.show_views}"><h2 class="sidebar-title">热门文章</h2><ol class="hot-list"><li class="hot-loading muted">正在按真实浏览量整理…</li></ol></section>
     </aside>
+  </div>
   </main>
 </include>

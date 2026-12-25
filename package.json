@@ -11,8 +11,8 @@
     "build-only": "vite build",
     "build:theme": "vite build",
     "build:ui": "npm run build --workspace tinye-ui-plugin",
-    "build": "vite build && npm run build --workspace tinye-ui-plugin && theme-package",
-    "package": "theme-package"
+    "build": "vite build && npm run build --workspace tinye-ui-plugin && npm run package",
+    "package": "node scripts/package.mjs"
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^5.3.1",

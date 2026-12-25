@@ -4,7 +4,7 @@
     <link rel="canonical" th:if="${theme.config.seo.enable_canonical}" th:href="|${site.url}${site.routes.categoriesUri}|" />
     <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${theme.config.categories.title}" /></th:block>
   </template>
-  <header class="page-head container"><div class="page-head-row"><div><h1 th:text="${theme.config.categories.title}">文章分类</h1><p th:text="${theme.config.categories.description}">分类描述</p></div><span class="page-summary" th:text="|共 ${#lists.size(categories)} 个方向|">分类数量</span></div></header>
+  <section class="page-head container" aria-label="页面标题"><div class="page-head-row"><div><h1 th:text="${theme.config.categories.title}">文章分类</h1><p th:text="${theme.config.categories.description}">分类描述</p></div><span class="page-summary" th:text="|共 ${#lists.size(categories)} 个方向|">分类数量</span></div></section>
   <main class="category-list container" id="main-content" th:with="recentCount=${theme.config.categories.recent_count != null ? theme.config.categories.recent_count : 3}">
     <div class="empty-state" th:if="${#lists.isEmpty(categories)}" style="margin-top:30px">还没有分类。</div>
     <section class="category-row" th:classappend="${#strings.isEmpty(category.spec.cover)} ? 'no-cover'" th:each="category : ${categories}" th:if="${category.spec.hideFromList != true}" th:with="categoryPosts=${postFinder.listByCategory(1, recentCount, category.metadata.name).items}">

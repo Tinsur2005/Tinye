@@ -464,6 +464,7 @@ function enhanceArticle(signal) {
     const wrap = document.createElement('div'); wrap.className = 'table-wrap'; table.before(wrap); wrap.append(table);
   });
   article.querySelectorAll('pre').forEach(pre => {
+    if (!pre.hasAttribute('tabindex')) pre.setAttribute('tabindex', '0');
     const language = pre.querySelector('code')?.className.match(/language-([\w-]+)/)?.[1] || 'code';
     pre.dataset.language = language;
     let block = pre.closest('.code-block');
