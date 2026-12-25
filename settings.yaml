@@ -371,8 +371,8 @@ spec:
         - $formkit: text
           name: github_id
           label: GitHub 用户名
-          value: tinsur2005
-          help: 用于在关于页右侧展示 GitHub 提交日历；填写 GitHub 用户名，留空则不显示。
+          value: ""
+          help: 用于在关于页右侧展示 GitHub 提交日历；填写 GitHub 用户名后生效，留空则不显示且不会发起任何请求。贡献数据由第三方服务 github-contributions-api.jogruber.de 提供（非 GitHub 官方服务），访客浏览器会直接请求该服务，并发送所填用户名、IP 地址、User-Agent 等常规请求信息，主题不发送 Halo 账号、Cookie 或 Token。请求失败或数据异常时，卡片仅显示“暂时无法获取 GitHub 贡献数据”，不影响页面其他内容；清空此处即可关闭。
         - $formkit: switch
           name: show_content
           label: 显示页面正文
