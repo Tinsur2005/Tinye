@@ -15,6 +15,7 @@ let refreshNavMorph = null;
 let pageAbort = null;
 let sharedTitle = null;
 let sharedTitleLink = null;
+let sharedTitleOriginalStyle = null;
 let sharedTitleTimer = 0;
 let articleRevealTimer = 0;
 let toastTimer = 0;
@@ -704,7 +705,15 @@ function initializePage(isNavigation = false) {
 
 function clearSharedTitle() {
   root.classList.remove('is-post-transition');
-  if (sharedTitleLink) { sharedTitleLink.style.viewTransitionName = ''; sharedTitleLink = null; }
+  if (sharedTitleLink) {
+    sharedTitleLink.style.viewTransitionName = '';
+    if (sharedTitleOriginalStyle) {
+      sharedTitleLink.style.display = sharedTitleOriginalStyle.display;
+      sharedTitleLink.style.verticalAlign = sharedTitleOriginalStyle.verticalAlign;
+      sharedTitleOriginalStyle = null;
+    }
+    sharedTitleLink = null;
+  }
   clearTimeout(sharedTitleTimer);
 }
 
@@ -715,6 +724,12 @@ function captureSharedTitle(link, sourceLink = link) {
   const rect = link.getBoundingClientRect(); const style = getComputedStyle(link);
   sharedTitle = { text: link.textContent, rect, font: style.font, color: style.color, letterSpacing: style.letterSpacing };
   if (supportsViewTransition && swup?.options.native) {
+    // 行内标题在移动端换行后会产生多个行盒，View Transition 无法稳定抓取；临时转为单盒 inline-block。
+    if (style.display === 'inline') {
+      sharedTitleOriginalStyle = { display: link.style.display, verticalAlign: link.style.verticalAlign };
+      link.style.display = 'inline-block';
+      link.style.verticalAlign = 'top';
+    }
     // 旧页面的标题立即携带 post-title 名称，新页面的 .article-title 在过渡结束前保持同名
     sharedTitleLink = link;
     link.style.viewTransitionName = 'post-title';
