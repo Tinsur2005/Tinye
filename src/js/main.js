@@ -165,7 +165,7 @@ function toggleTheme() {
   root.dataset.colorScheme = root.dataset.theme;
   root.classList.remove('color-scheme-auto', 'color-scheme-light', 'color-scheme-dark');
   root.classList.add(`color-scheme-${root.dataset.theme}`);
-  try { localStorage.setItem('tinye-theme', root.dataset.theme); } catch { /* storage is optional */ }
+  try { localStorage.setItem('tinye-theme', root.dataset.theme); } catch {}
   updateThemeButtons();
 }
 
@@ -606,7 +606,7 @@ function loadLazyImage(img, signal) {
   const complete = async () => {
     if (finished || signal?.aborted || img.dataset.lazyState !== 'loading') return;
     finished = true;
-    try { await loader.decode?.(); } catch { /* decode is best-effort */ }
+    try { await loader.decode?.(); } catch {}
     if (signal?.aborted || img.dataset.lazyState !== 'loading') return;
     delete img.dataset.lazySrc;
     delete img.dataset.lazySrcset;
@@ -614,7 +614,7 @@ function loadLazyImage(img, signal) {
     if (srcset) img.setAttribute('srcset', srcset);
     if (source) img.setAttribute('src', source);
     else if (srcset) img.removeAttribute('src');
-    try { await img.decode?.(); } catch { /* decode is best-effort */ }
+    try { await img.decode?.(); } catch {}
     if (signal?.aborted || img.dataset.lazyState !== 'loading') return;
     finishLazyImage(img);
   };
@@ -725,13 +725,11 @@ function captureSharedTitle(link, sourceLink = link) {
   const rect = link.getBoundingClientRect(); const style = getComputedStyle(link);
   sharedTitle = { text: link.textContent, rect, font: style.font, color: style.color, letterSpacing: style.letterSpacing };
   if (supportsViewTransition && swup?.options.native) {
-    // 行内标题在移动端换行后会产生多个行盒，View Transition 无法稳定抓取；临时转为单盒 inline-block。
     if (style.display === 'inline') {
       sharedTitleOriginalStyle = { display: link.style.display, verticalAlign: link.style.verticalAlign };
       link.style.display = 'inline-block';
       link.style.verticalAlign = 'top';
     }
-    // 旧页面的标题立即携带 post-title 名称，新页面的 .article-title 在过渡结束前保持同名
     sharedTitleLink = link;
     link.style.viewTransitionName = 'post-title';
     root.classList.add('is-post-transition');
@@ -755,7 +753,6 @@ function settleArticleToTop() {
   if (!articleLandingActive) return;
   articleLandingActive = false;
   if (reducedMotion.matches || scrollY <= 0) return;
-  // 过渡期间以当前视口顶部落点展开文章，结束后再平滑回到页面顶部，展示完整页头。
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }
 
@@ -769,7 +766,6 @@ function finishSharedTitle() {
   const state = sharedTitle; const target = document.querySelector('.article-title-text');
   if (!state || !target) { clearSharedTitle(); sharedTitle = null; root.classList.remove('article-entering', 'article-revealing'); return; }
   if (supportsViewTransition && swup?.options.native) {
-    // 原生 View Transition 在新快照拍摄期间仍需要 html 上的 is-post-transition 与旧链接上的名称，清理推迟到 visit:end
     root.classList.add('article-entering');
     root.classList.remove('article-revealing');
     clearTimeout(sharedTitleTimer);
@@ -836,7 +832,7 @@ function applyLinkGroupFilter(container, group, href) {
     const url = next.pathname + next.search;
     const state = { ...(history.state || {}), url };
     history.replaceState(state, '', href);
-  } catch { /* history is optional */ }
+  } catch {}
 }
 
 async function loadMore(button) {
@@ -943,7 +939,6 @@ function initializeSwup() {
     return request;
   });
   swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
-    // 旧页面快照固定为当前视口；新页面瞬时归顶后拍摄，文章打开后保持完整页头与正常顶部布局。
     const previousBehavior = root.style.scrollBehavior;
     root.classList.add('is-instant-scroll');
     root.style.scrollBehavior = 'auto';

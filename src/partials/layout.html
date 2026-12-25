@@ -8,7 +8,7 @@
     (() => {
       const configured = /*[[${theme.config.appearance.default_theme}]]*/ 'auto';
       let theme = configured;
-      try { theme = localStorage.getItem('tinye-theme') || configured; } catch (error) { /* storage is optional */ }
+      try { theme = localStorage.getItem('tinye-theme') || configured; } catch (error) {}
       if (theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.dataset.theme = theme;
       document.documentElement.dataset.colorScheme = theme;
