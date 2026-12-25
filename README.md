@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Halo-2.28.1%2B-2f80c1?style=flat-square&labelColor=4b5563" alt="Halo 2.28.1+" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-5cb85c?style=flat-square&labelColor=4b5563" alt="License GPL-3.0" />
-  <img src="https://img.shields.io/badge/Version-1.0.0-e8703a?style=flat-square&labelColor=4b5563" alt="Version 1.0.0" />
+  <img src="https://img.shields.io/badge/Version-1.0.1-e8703a?style=flat-square&labelColor=4b5563" alt="Version 1.0.1" />
 </p>
 
 <p align="center">
@@ -52,7 +52,7 @@
 
 从 Tinye 1.0.0 起，最低要求为 Halo 2.28.1。请先升级 Halo，再安装主题。
 
-- 在 Halo 控制台进入「外观 → 主题 → 安装主题」，上传 `Tinye-1.0.0.zip` 并启用。
+- 在 Halo 控制台进入「外观 → 主题 → 安装主题」，上传 `Tinye-1.0.1.zip` 并启用。
 - 安装并启用必需插件：`PluginLinks`（最低版本 2.3.0，链接管理与友链申请）与 `portfolio`（最低版本 1.3.1，项目集）。插件缺失或版本过低时，对应入口会自动隐藏，关于页回退到手动项目。
 - 在 Halo 后台「菜单」中分别创建左侧、右侧菜单，再到「外观 → 主题 → Tinye → 设置 → 导航」中分别绑定。
 - 新建独立页面并将自定义模板选择为「关于」即可使用 `page_about.html`；页面正文可在编辑器中填写，并在主题设置中控制是否显示与插入位置。
@@ -84,7 +84,7 @@ npm run build:theme
 npm run build:ui
 ```
 
-构建完成后，安装包位于 `dist/Tinye-1.0.0.zip`。`templates/` 与 `ui-plugin/dist/` 为构建产物，请勿手动修改。
+构建完成后，安装包位于 `dist/Tinye-1.0.1.zip`。`templates/` 与 `ui-plugin/dist/` 为构建产物，请勿手动修改。
 
 ## 💬 交流
 
