@@ -27,6 +27,9 @@ let loaderUsesNativeTransition = false;
 let lazyImageObserver = null;
 let commentEnhancementCleanup = null;
 let userModuleRequest = null;
+let loginModal = null;
+let loginModalTrigger = null;
+let loginModalCloseTimer = null;
 const LAZY_ROOT_MARGIN = 320;
 const LAZY_MIN_EDGE = 44;
 
@@ -1188,6 +1191,98 @@ function initializeUserModule() {
   }).catch(() => {});
 }
 
+function isAuthFlowPath(pathname) {
+  return /^\/(?:login|signup|password-reset|challenges|complete-profile|switch-user|setup)(?:\/|$)/i.test(pathname);
+}
+
+function ensureLoginModal() {
+  if (loginModal) return loginModal;
+  const overlay = document.createElement('div');
+  overlay.className = 'login-modal';
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="login-modal-backdrop" data-login-modal-close></div>
+    <div class="login-modal-dialog" role="dialog" aria-modal="true" aria-label="登录">
+      <button class="login-modal-close" type="button" aria-label="关闭登录弹窗" data-login-modal-close>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <iframe class="login-modal-frame" title="登录" data-login-modal-frame></iframe>
+    </div>`;
+  overlay.addEventListener('click', event => {
+    if (event.target.closest('[data-login-modal-close]')) closeLoginModal();
+  });
+  const frame = overlay.querySelector('[data-login-modal-frame]');
+  frame.addEventListener('load', () => {
+    if (overlay.hidden || !frame.contentWindow) return;
+    let doc;
+    let pathname;
+    try {
+      doc = frame.contentDocument;
+      pathname = frame.contentWindow.location.pathname;
+    } catch {
+      return;
+    }
+    if (!doc || pathname === 'blank') return;
+    if (!isAuthFlowPath(pathname)) {
+      closeLoginModal();
+      window.setTimeout(() => location.reload(), 120);
+      return;
+    }
+    const resize = () => {
+      try {
+        const height = Math.min(Math.max(doc.documentElement.scrollHeight, 360), window.innerHeight - 48);
+        frame.style.height = `${height}px`;
+      } catch {}
+    };
+    resize();
+    if (typeof ResizeObserver !== 'undefined' && doc.body) {
+      new ResizeObserver(resize).observe(doc.body);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && loginModal && !loginModal.hidden) {
+      event.preventDefault();
+      closeLoginModal();
+    }
+  });
+  document.body.append(overlay);
+  loginModal = overlay;
+  return overlay;
+}
+
+function openLoginModal(trigger) {
+  const overlay = ensureLoginModal();
+  loginModalTrigger = trigger || null;
+  if (loginModalCloseTimer) {
+    window.clearTimeout(loginModalCloseTimer);
+    loginModalCloseTimer = null;
+  }
+  overlay.hidden = false;
+  document.documentElement.classList.add('login-modal-open');
+  requestAnimationFrame(() => overlay.classList.add('is-open'));
+  const frame = overlay.querySelector('[data-login-modal-frame]');
+  if (frame) {
+    frame.style.height = '';
+    frame.src = '/login?embed=1';
+  }
+  overlay.querySelector('.login-modal-close')?.focus({ preventScroll: true });
+}
+
+function closeLoginModal() {
+  if (!loginModal || loginModal.hidden) return;
+  loginModal.classList.remove('is-open');
+  document.documentElement.classList.remove('login-modal-open');
+  const trigger = loginModalTrigger;
+  loginModalTrigger = null;
+  loginModalCloseTimer = window.setTimeout(() => {
+    if (!loginModal || loginModal.classList.contains('is-open')) return;
+    loginModal.hidden = true;
+    const frame = loginModal.querySelector('[data-login-modal-frame]');
+    if (frame) frame.src = 'about:blank';
+    trigger?.focus?.({ preventScroll: true });
+  }, 200);
+}
+
 function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
@@ -1494,12 +1589,18 @@ if (body.dataset.preload === 'true') {
   const prefetched = new Set();
   document.addEventListener('pointerover', event => {
     const link = event.target.closest('a[href]');
-    if (!link || !sameOrigin(link.href) || link.target || link.download || link.hasAttribute('data-no-swup') || prefetched.has(link.href)) return;
+    if (!link || !sameOrigin(link.href) || link.target || link.download || link.hasAttribute('data-no-swup') || link.matches('[data-login-mode="modal"]') || prefetched.has(link.href)) return;
     prefetched.add(link.href); const prefetch = document.createElement('link'); prefetch.rel = 'prefetch'; prefetch.href = link.href; document.head.append(prefetch);
   }, { passive: true });
 }
 
 document.addEventListener('click', event => {
+  const loginTrigger = event.target.closest('.nav-actions .user-entry[data-login-mode="modal"]');
+  if (loginTrigger) {
+    event.preventDefault();
+    openLoginModal(loginTrigger);
+    return;
+  }
   const groupFilter = event.target.closest('[data-link-group-filter]');
   if (groupFilter) {
     const linksPage = groupFilter.closest('.links-body');

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  th:lang="${#locale.toLanguageTag()}"
+  th:fragment="layout (title, head, body)"
+  class="color-scheme-auto"
+  data-color-scheme="auto"
+  data-theme="light"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+    <meta content="webkit" name="renderer" />
+    <meta
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <meta content="noindex,nofollow" name="robots" />
+    <title th:text="${title}"></title>
+    <link th:unless="${#strings.isEmpty(site.favicon)}" rel="icon" th:href="${site.favicon}" />
+
+    <script th:inline="javascript">
+      (() => {
+        const configured = /*[[${theme.config.appearance.default_theme}]]*/ 'auto';
+        let theme = configured;
+        try {
+          theme = localStorage.getItem('tinye-theme') || configured;
+        } catch (error) {}
+        if (theme === 'auto') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.colorScheme = theme;
+        document.documentElement.classList.remove('color-scheme-auto', 'color-scheme-light', 'color-scheme-dark');
+        document.documentElement.classList.add(`color-scheme-${theme}`);
+        const embedded =
+          new URLSearchParams(location.search).get('embed') === '1' || window.self !== window.top;
+        if (embedded) {
+          document.documentElement.classList.add('tinye-gateway-embedded');
+        }
+      })();
+    </script>
+
+    <th:block th:replace="~{gateway_fragments/common::basicStaticResources}"></th:block>
+    <link
+      rel="stylesheet"
+      th:href="@{/assets/gateway.css?v={version}(version=${theme.spec.version})}"
+    />
+
+    <th:block th:if="${head != null}">
+      <th:block th:replace="${head}" />
+    </th:block>
+  </head>
+  <body class="gateway-page tinye-gateway-page">
+    <th:block th:replace="${body}" />
+  </body>
+</html>

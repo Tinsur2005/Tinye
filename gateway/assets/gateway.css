@@ -1,0 +1,758 @@
+:root {
+  color-scheme: light;
+  --tw-page: #f7f9fc;
+  --tw-surface: #ffffff;
+  --tw-surface-soft: #f0f4fa;
+  --tw-field: #f8fafd;
+  --tw-ink: #20242d;
+  --tw-muted: #586377;
+  --tw-faint: #6b7689;
+  --tw-line: #e3e8f0;
+  --tw-accent: #526f9e;
+  --tw-accent-hover: #405d88;
+  --tw-accent-soft: #e3edfc;
+  --tw-accent-contrast: #ffffff;
+  --tw-focus: #87622f;
+  --tw-glow-blue: rgba(136, 166, 224, 0.24);
+  --tw-glow-warm: rgba(241, 198, 159, 0.22);
+  --tw-shadow: 0 24px 64px rgba(64, 86, 128, 0.13);
+  --tw-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --tw-page: #111620;
+  --tw-surface: #181f2c;
+  --tw-surface-soft: #1d2635;
+  --tw-field: #141c29;
+  --tw-ink: #edf2fb;
+  --tw-muted: #aab5c8;
+  --tw-faint: #96a3b8;
+  --tw-line: #303b4e;
+  --tw-accent: #9db9e8;
+  --tw-accent-hover: #bad0f2;
+  --tw-accent-soft: #24334b;
+  --tw-accent-contrast: #101724;
+  --tw-focus: #e2c28e;
+  --tw-glow-blue: rgba(96, 134, 201, 0.22);
+  --tw-glow-warm: rgba(160, 115, 82, 0.14);
+  --tw-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+.tinye-gateway-page {
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: radial-gradient(ellipse 46% 36% at 92% 4%, var(--tw-glow-blue), transparent 72%),
+    radial-gradient(ellipse 42% 34% at 4% 96%, var(--tw-glow-warm), transparent 74%), var(--tw-page);
+  background-attachment: fixed;
+  color: var(--tw-ink);
+  font-family: var(--tw-font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tinye-gateway-page *,
+.tinye-gateway-page *::before,
+.tinye-gateway-page *::after {
+  box-sizing: border-box;
+}
+
+.tinye-gateway-page a {
+  text-decoration: none;
+}
+
+.tinye-gateway-page img,
+.tinye-gateway-page svg {
+  display: block;
+  max-width: 100%;
+}
+
+.tinye-gateway-page :focus-visible {
+  outline: 3px solid var(--tw-focus);
+  outline-offset: 3px;
+}
+
+.tinye-gateway-page ::selection {
+  background: var(--tw-accent);
+  color: var(--tw-accent-contrast);
+}
+
+.tinye-gateway-page .gateway-wrapper {
+  --color-primary: var(--tw-accent);
+  --color-secondary: var(--tw-accent);
+  --color-link: var(--tw-accent);
+  --color-text: var(--tw-ink);
+  --color-border: var(--tw-line);
+  --rounded-sm: 4px;
+  --rounded-base: 12px;
+  --rounded-lg: 16px;
+  --spacing-2xl: 20px;
+  --spacing-xl: 16px;
+  --spacing-lg: 12px;
+  --spacing-md: 12px;
+  --spacing-sm: 8px;
+  --spacing-xs: 6px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-lg: 17px;
+  --text-base: 14px;
+  --text-sm: 13px;
+  --font-size-base: 16px;
+  --font-size-md: 16px;
+  width: 100%;
+  max-width: 30em;
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) 20px;
+  color: var(--tw-ink);
+  font-family: var(--tw-font-body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.tinye-gateway-page .halo-form-wrapper {
+  padding: clamp(22px, 3.2vw, 32px);
+  border: 1px solid var(--tw-line);
+  border-radius: 24px;
+  background: var(--tw-surface);
+  box-shadow: var(--tw-shadow);
+}
+
+/* Login */
+.tinye-gateway-page .gateway-wrapper.tinye-auth-wrapper {
+  max-width: none;
+  min-height: 100vh;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.tinye-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  color: var(--tw-ink);
+}
+
+.tinye-auth-brand-logo {
+  height: 34px;
+  width: auto;
+  max-width: 200px;
+  object-fit: contain;
+}
+
+.tinye-auth-brand-name {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 24px;
+  font-weight: 680;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.tinye-auth-brand-dot {
+  color: var(--tw-accent);
+}
+
+.tinye-auth-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 32px 32px 24px;
+  border: 1px solid var(--tw-line);
+  border-radius: 24px;
+  background: var(--tw-surface);
+  box-shadow: var(--tw-shadow);
+}
+
+.tinye-auth-head {
+  margin-bottom: 22px;
+}
+
+.tinye-auth-head h1 {
+  margin: 0;
+  color: var(--tw-ink);
+  font-size: 28px;
+  font-weight: 660;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.tinye-auth-head p {
+  margin: 7px 0 0;
+  color: var(--tw-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.tinye-auth-head p span {
+  color: var(--tw-ink);
+  font-weight: 600;
+}
+
+.tinye-auth-card .halo-form-wrapper {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Halo form controls */
+.tinye-gateway-page .halo-form .form-title {
+  margin-bottom: 16px;
+  color: var(--tw-ink);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.tinye-gateway-page .halo-form .form-item {
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.tinye-gateway-page .halo-form .form-item:last-of-type {
+  margin-bottom: 0;
+}
+
+.tinye-gateway-page .halo-form .form-item label {
+  margin-bottom: 7px;
+  color: var(--tw-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tinye-gateway-page .halo-form .form-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--tw-line);
+  border-radius: 12px;
+  background: var(--tw-field);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.tinye-gateway-page .halo-form .form-input:focus-within {
+  border-color: var(--tw-accent);
+  outline: none;
+  background: var(--tw-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tw-accent) 13%, transparent);
+}
+
+.tinye-gateway-page .halo-form .form-item input {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tw-ink);
+  font: 14px/1.4 var(--tw-font-body);
+  caret-color: var(--tw-accent);
+}
+
+.tinye-gateway-page .halo-form .form-item input::placeholder {
+  color: var(--tw-faint);
+  opacity: 0.9;
+}
+
+.tinye-gateway-page .halo-form .form-item input:-webkit-autofill,
+.tinye-gateway-page .halo-form .form-item input:-webkit-autofill:hover,
+.tinye-gateway-page .halo-form .form-item input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--tw-ink);
+  box-shadow: 0 0 0 1000px var(--tw-field) inset;
+  transition: background-color 9999s ease-out;
+}
+
+.tinye-gateway-page .halo-form .form-item .form-label-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.tinye-gateway-page .halo-form .form-item .form-label-group label {
+  margin-bottom: 0;
+}
+
+.tinye-gateway-page .halo-form .form-item-extra-link {
+  color: var(--tw-accent);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.tinye-gateway-page .halo-form .form-item-extra-link:hover {
+  color: var(--tw-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tinye-gateway-page .halo-form .form-input-stack {
+  gap: 8px;
+  align-items: center;
+}
+
+.tinye-gateway-page .halo-form .form-input-stack-icon {
+  flex: 0 0 auto;
+  color: var(--tw-faint);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.tinye-gateway-page .halo-form .form-input-stack-icon:hover {
+  color: var(--tw-accent);
+}
+
+.tinye-gateway-page .halo-form .form-input-stack input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tinye-gateway-page .halo-form .form-input-stack-text,
+.tinye-gateway-page .halo-form .form-input-stack-select {
+  color: var(--tw-muted);
+  font-size: 13px;
+}
+
+.tinye-gateway-page .halo-form .form-input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+}
+
+.tinye-gateway-page .halo-form .form-input-group .form-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  grid-column: auto;
+  height: 48px;
+}
+
+.tinye-gateway-page .halo-form .form-input-group button {
+  flex: 0 0 auto;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--tw-accent) 22%, var(--tw-line));
+  border-radius: 12px;
+  background: var(--tw-accent-soft);
+  color: var(--tw-accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.tinye-gateway-page .halo-form .form-input-group button:hover {
+  border-color: var(--tw-accent);
+  background: color-mix(in srgb, var(--tw-accent-soft) 70%, var(--tw-surface));
+  color: var(--tw-accent-hover);
+}
+
+.tinye-gateway-page .halo-form .form-item-compact {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tinye-gateway-page .halo-form .form-item-compact label {
+  margin-bottom: 0;
+  color: var(--tw-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.tinye-gateway-page .halo-form input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--tw-line);
+  border-radius: 4px;
+  color: var(--tw-accent);
+  background-color: var(--tw-surface);
+}
+
+.tinye-gateway-page .halo-form input[type="checkbox"]:checked {
+  border-color: transparent;
+  background-color: var(--tw-accent);
+}
+
+.tinye-gateway-page .halo-form input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--tw-surface), 0 0 0 4px var(--tw-accent);
+}
+
+.tinye-gateway-page .halo-form button[type="submit"] {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tw-accent);
+  color: var(--tw-accent-contrast);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--tw-accent) 24%, transparent);
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.tinye-gateway-page .halo-form button[type="submit"]:hover {
+  background: var(--tw-accent-hover);
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 13px 28px color-mix(in srgb, var(--tw-accent) 28%, transparent);
+}
+
+.tinye-gateway-page .halo-form button[type="submit"]:active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tinye-gateway-page .halo-form button[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tinye-gateway-page .divider-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 14px;
+  color: var(--tw-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tinye-gateway-page .divider-wrapper hr {
+  flex-grow: 1;
+  border: 0;
+  border-top: 1px solid var(--tw-line);
+}
+
+.tinye-gateway-page .pill-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tinye-gateway-page .pill-items li {
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--tw-line);
+  border-radius: 12px;
+  background: var(--tw-field);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.tinye-gateway-page .pill-items li:hover,
+.tinye-gateway-page .pill-items li:focus-within {
+  border-color: color-mix(in srgb, var(--tw-accent) 55%, var(--tw-line));
+  background: var(--tw-accent-soft);
+}
+
+.tinye-gateway-page .pill-items li form {
+  display: flex;
+  margin: 0;
+}
+
+.tinye-gateway-page .pill-items li a,
+.tinye-gateway-page .pill-items li button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  padding: 10px 15px;
+  color: var(--tw-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tinye-gateway-page .pill-items li img {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.tinye-gateway-page .alert {
+  margin-bottom: 16px;
+  padding: 11px 14px 11px 16px;
+  overflow: hidden;
+  border: 1px solid var(--tw-line);
+  border-radius: 12px;
+  background: var(--tw-surface-soft);
+  color: var(--tw-ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.tinye-gateway-page .alert::before {
+  width: 3px;
+  background: var(--tw-accent);
+}
+
+.tinye-gateway-page .alert strong {
+  font-weight: 550;
+}
+
+.tinye-gateway-page .alert-error {
+  border-color: color-mix(in srgb, #dc2626 28%, var(--tw-line));
+  background: color-mix(in srgb, #dc2626 7%, var(--tw-surface));
+}
+
+.tinye-gateway-page .alert-error::before {
+  background: #dc2626;
+}
+
+.tinye-gateway-page .alert-warning {
+  border-color: color-mix(in srgb, #ea580c 28%, var(--tw-line));
+  background: color-mix(in srgb, #ea580c 7%, var(--tw-surface));
+}
+
+.tinye-gateway-page .alert-warning::before {
+  background: #ea580c;
+}
+
+.tinye-gateway-page .alert-success {
+  border-color: color-mix(in srgb, #16a34a 28%, var(--tw-line));
+  background: color-mix(in srgb, #16a34a 7%, var(--tw-surface));
+}
+
+.tinye-gateway-page .alert-success::before {
+  background: #16a34a;
+}
+
+.tinye-gateway-page .alert-info {
+  border-color: color-mix(in srgb, var(--tw-accent) 28%, var(--tw-line));
+  background: color-mix(in srgb, var(--tw-accent) 8%, var(--tw-surface));
+}
+
+.tinye-gateway-page .alert-info::before {
+  background: var(--tw-accent);
+}
+
+.tinye-auth-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--tw-line);
+}
+
+.tinye-auth-extra .signup-notice-content {
+  margin: 0;
+  color: var(--tw-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.tinye-auth-extra .signup-notice-content a {
+  color: var(--tw-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tinye-auth-extra .signup-notice-content a:hover {
+  color: var(--tw-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tinye-auth-extra .returntosite-content {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.tinye-auth-extra .returntosite-content a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tw-muted);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.tinye-auth-extra .returntosite-content a:hover {
+  color: var(--tw-accent);
+}
+
+.tinye-auth-extra .language-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+.tinye-auth-extra .language-switcher label {
+  display: inline-flex;
+  color: var(--tw-faint);
+}
+
+.tinye-auth-extra .language-switcher select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--tw-line);
+  border-radius: 9px;
+  outline: none;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1em' height='1em' viewBox='0 0 24 24'%3E%3Cpath fill='%236b7689' d='m12 13.171l4.95-4.95l1.414 1.415L12 16L5.636 9.636L7.05 8.222z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  color: var(--tw-muted);
+  font-size: 12px;
+  font-family: var(--tw-font-body);
+  cursor: pointer;
+}
+
+.tinye-auth-extra .language-switcher select:hover,
+.tinye-auth-extra .language-switcher select:focus {
+  border-color: var(--tw-accent);
+}
+
+/* Other auth pages */
+.tinye-gateway-page .halo-logo {
+  margin-bottom: 22px;
+}
+
+.tinye-gateway-page .halo-logo img {
+  width: 5.5em;
+}
+
+.tinye-gateway-page .signup-notice-content,
+.tinye-gateway-page .returntosite-content {
+  margin: 12px 0 0;
+  color: var(--tw-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.tinye-gateway-page .signup-notice-content a,
+.tinye-gateway-page .returntosite-content a {
+  color: var(--tw-accent);
+  text-decoration: none;
+}
+
+.tinye-gateway-page .language-switcher {
+  margin: 16px 0 0;
+}
+
+/* Embedded in the theme login modal */
+html.tinye-gateway-embedded,
+html.tinye-gateway-embedded body {
+  min-height: 0 !important;
+  height: auto !important;
+  background: transparent !important;
+}
+
+html.tinye-gateway-embedded .tinye-gateway-page {
+  min-height: 0;
+  background: transparent;
+}
+
+html.tinye-gateway-embedded .gateway-wrapper.tinye-auth-wrapper {
+  min-height: 0;
+  padding: 0;
+  display: block;
+}
+
+html.tinye-gateway-embedded .tinye-auth-brand {
+  display: none;
+}
+
+html.tinye-gateway-embedded .tinye-auth-card {
+  max-width: none;
+  padding: 28px 26px 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .tinye-gateway-page .gateway-wrapper.tinye-auth-wrapper {
+    justify-content: flex-start;
+    padding: 24px 16px;
+    gap: 20px;
+  }
+
+  .tinye-auth-card {
+    padding: 24px 20px 20px;
+    border-radius: 20px;
+  }
+
+  .tinye-auth-head h1 {
+    font-size: 24px;
+  }
+
+  .tinye-gateway-page .halo-form .form-input-group {
+    gap: 8px;
+  }
+
+  .tinye-gateway-page .halo-form .form-input-group button {
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  html.tinye-gateway-embedded .tinye-auth-card {
+    padding: 24px 18px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tinye-gateway-page *,
+  .tinye-gateway-page *::before,
+  .tinye-gateway-page *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

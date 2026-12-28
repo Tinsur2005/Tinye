@@ -229,6 +229,14 @@ spec:
           label: 图片 LOGO（深色模式）
           help: 可选；留空时浅色、深色模式共用浅色 Logo。
           value: ""
+        - $formkit: select
+          name: login_mode
+          label: 登录入口方式
+          help: 控制导航栏右上角登录按钮是跳转到登录页，还是在当前页面弹出登录弹窗。
+          value: redirect
+          options:
+            - { label: 跳转到登录页, value: redirect }
+            - { label: 弹出登录弹窗, value: modal }
         - $formkit: menuRadio
           name: left_menu_name
           label: 左侧菜单
