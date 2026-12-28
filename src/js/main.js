@@ -179,6 +179,10 @@ function toggleTheme() {
 function syncActiveNavigation() {
   const current = location.pathname.replace(/\/$/, '') || '/';
   document.querySelectorAll('.navbar a[href],.morph-links a[href],.morph-drawer a[href]').forEach(link => {
+    if (link.closest('.nav-user')) {
+      link.removeAttribute('aria-current');
+      return;
+    }
     if (!sameOrigin(link.href)) return;
     const path = new URL(link.href).pathname.replace(/\/$/, '') || '/';
     if (link.getAttribute('aria-current') === 'page' && path !== current) link.removeAttribute('aria-current');
