@@ -576,71 +576,6 @@ function initializeCommentScripts(container, isNavigation) {
   });
 }
 
-const COMMENT_STYLE_TAGS = new Set([
-  'comment-widget', 'comment-form', 'base-form', 'comment-editor', 'reply-form',
-  'comment-list', 'comment-item', 'base-comment-item', 'comment-replies', 'reply-item',
-  'comment-content', 'comment-pagination', 'comment-detail'
-]);
-
-const COMMENT_HOST_CSS = {
-  'comment-list': ':host{display:block!important;width:100%}',
-  'comment-item': ':host{display:block!important;scroll-margin-top:96px}',
-  'reply-item': ':host{display:block!important}',
-  'comment-replies': ':host{display:block!important;width:100%}',
-  'comment-form': ':host{display:block!important;width:100%}',
-  'base-form': ':host{display:block!important;width:100%}',
-  'comment-editor': ':host{display:block!important;width:100%}',
-  'reply-form': ':host{display:block!important;width:100%}',
-  'comment-content': ':host{display:block!important;width:100%}',
-  'base-comment-item': ':host{display:block!important;width:100%}',
-  'comment-detail': ':host{display:block!important;width:100%}'
-};
-
-const COMMENT_SHADOW_CSS = `
-:host .comment-widget{display:flex;flex-direction:column;gap:24px}
-:host .comment-list-main{margin-top:0}
-:host .comment-stats{margin:0 0 14px;font-size:14px;font-weight:600;letter-spacing:.01em;color:var(--muted,var(--halo-cw-text-3-color))}
-:host .comment-empty{padding:32px 16px;border:1px dashed var(--line,var(--halo-cw-muted-1-color));border-radius:14px;text-align:center;background:var(--surface-soft,var(--halo-cw-muted-3-color));color:var(--muted,var(--halo-cw-text-3-color))}
-:host .comment-list{display:flex;flex-direction:column;gap:14px}
-:host comment-item,:host reply-item,:host base-comment-item{display:block!important}
-:host .item{padding:16px 18px!important;border:1px solid var(--line,var(--halo-cw-muted-1-color));border-radius:14px;background:var(--surface,var(--halo-cw-muted-3-color));box-shadow:0 2px 8px rgba(38,54,84,.04);gap:12px!important}
-:host-context(reply-item) .item{padding:12px 14px!important;box-shadow:none;background:var(--surface,var(--halo-cw-muted-3-color))}
-:host .item-meta{gap:6px 10px;line-height:1.4}
-:host .item-author{font-size:15px!important;font-weight:600!important;color:var(--ink,var(--halo-cw-text-1-color))!important}
-:host .item-content{margin-top:8px!important;font-size:15px;line-height:1.8;color:var(--ink,var(--halo-cw-text-1-color))}
-:host .item-actions{margin-top:10px!important;gap:4px!important}
-:host .icon-button{padding:2px 8px 2px 2px;border-radius:999px;gap:2px}
-:host .icon-button-icon{padding:6px;border-radius:999px;color:var(--muted,var(--halo-cw-text-3-color))}
-:host .icon-button-text{font-size:12px;line-height:1;color:var(--muted,var(--halo-cw-text-3-color))}
-:host .icon-button:hover .icon-button-icon{background:var(--accent-soft,var(--halo-cw-primary-3-color));color:var(--accent,var(--halo-cw-primary-1-color))}
-:host .icon-button:hover .icon-button-text{color:var(--accent,var(--halo-cw-primary-1-color))}
-:host .content{font-size:inherit;line-height:1.8;color:var(--ink,var(--halo-cw-text-1-color));word-break:break-word}
-:host .content p{margin:0 0 .55em}
-:host .content p:last-child{margin-bottom:0}
-:host .content a{color:var(--accent,var(--halo-cw-primary-1-color));text-decoration:underline;text-underline-offset:2px}
-:host .content img{border-radius:10px}
-:host .replies-main{margin-top:12px;padding:10px 12px;border:1px solid var(--line,var(--halo-cw-muted-1-color));border-radius:12px;background:var(--surface-soft,var(--halo-cw-muted-3-color))}
-:host .replies-list{display:flex;flex-direction:column;gap:8px;margin-top:0!important}
-:host .replies-next{margin:8px 0 0!important;justify-content:flex-start!important}
-:host .replies-next-button,:host .pagination-button{height:32px!important;padding:0 12px!important;border-radius:999px!important;cursor:pointer;color:var(--muted,var(--halo-cw-text-3-color));font-size:12px;font-weight:500}
-:host .replies-next-button:hover,:host .pagination-button:hover{background:var(--accent-soft,var(--halo-cw-primary-3-color))!important;color:var(--accent,var(--halo-cw-primary-1-color))!important}
-:host .quote-badge{border-radius:999px!important;background:var(--accent-soft,var(--halo-cw-primary-3-color))!important;color:var(--accent,var(--halo-cw-primary-1-color))!important}
-:host form.form{gap:14px!important}
-:host .form-account-avatar.avatar{width:36px!important;height:36px!important}
-:host .form-submit{height:40px!important;padding:0 18px!important;border-radius:10px!important;font-weight:600;box-shadow:0 6px 16px color-mix(in srgb,var(--accent,var(--halo-cw-primary-1-color)) 22%,transparent)}
-:host .form-inputs .input{background:var(--surface-soft,var(--halo-cw-muted-3-color));border-color:transparent}
-:host .form-inputs .input:focus{background:var(--surface,var(--halo-cw-muted-3-color));border-color:var(--accent,var(--halo-cw-primary-1-color))}
-:host .form-logout,:host .form-login{border-color:var(--line,var(--halo-cw-muted-1-color))!important;border-radius:999px!important}
-:host .form-logout:hover,:host .form-login:hover{background:var(--surface-soft,var(--halo-cw-muted-3-color));color:var(--accent,var(--halo-cw-primary-1-color))!important}
-:host div.border.rounded-base{border-radius:16px!important;border-color:var(--line,var(--halo-cw-muted-1-color))!important;background:var(--surface,var(--halo-cw-muted-3-color));overflow:hidden;box-shadow:0 4px 16px rgba(38,54,84,.05)}
-:host #editor-container{padding:15px 18px!important;min-height:92px;font-size:15px;line-height:1.75;color:var(--ink,var(--halo-cw-text-1-color))}
-:host #editor-container .tiptap{min-height:62px;font-size:15px;line-height:1.75}
-:host #editor-container .tiptap p{margin:0 0 8px}
-:host #editor-container .tiptap p:last-child{margin-bottom:0}
-:host ul.list-none{margin:0!important;padding:8px 10px!important;gap:2px!important;border-top:1px solid var(--line,var(--halo-cw-muted-1-color));background:var(--surface-soft,var(--halo-cw-muted-3-color))}
-:host ul.list-none button{border-radius:8px}
-`;
-
 function initializeCommentEnhancement(signal) {
   commentEnhancementCleanup?.();
   commentEnhancementCleanup = null;
@@ -652,7 +587,7 @@ function initializeCommentEnhancement(signal) {
   const autoExpanded = new WeakSet();
   const loadAttempts = new WeakMap();
   const observers = [];
-  let scanTimer = 0;
+  let scanScheduled = false;
 
   const observeRoot = root => {
     if (!root || observedRoots.has(root)) return;
@@ -660,17 +595,6 @@ function initializeCommentEnhancement(signal) {
     const observer = new MutationObserver(scheduleScan);
     observer.observe(root, { childList: true, subtree: true });
     observers.push(observer);
-  };
-
-  const injectStyles = host => {
-    const shadowRoot = host.shadowRoot;
-    const tag = host.tagName.toLowerCase();
-    if (!shadowRoot || !COMMENT_STYLE_TAGS.has(tag)) return;
-    if (shadowRoot.querySelector('style[data-tinye-comments]')) return;
-    const style = document.createElement('style');
-    style.dataset.tinyeComments = '';
-    style.textContent = `${COMMENT_SHADOW_CSS}${COMMENT_HOST_CSS[tag] || ''}`;
-    shadowRoot.appendChild(style);
   };
 
   const expandReplies = host => {
@@ -696,7 +620,6 @@ function initializeCommentEnhancement(signal) {
   const scanHost = host => {
     const shadowRoot = host.shadowRoot;
     if (!shadowRoot) return;
-    injectStyles(host);
     observeRoot(shadowRoot);
     const tag = host.tagName.toLowerCase();
     if (tag === 'comment-item') expandReplies(host);
@@ -716,8 +639,12 @@ function initializeCommentEnhancement(signal) {
   };
 
   const scheduleScan = () => {
-    if (signal.aborted || scanTimer) return;
-    scanTimer = window.setTimeout(() => { scanTimer = 0; scanNow(); }, 60);
+    if (signal.aborted || scanScheduled) return;
+    scanScheduled = true;
+    queueMicrotask(() => {
+      scanScheduled = false;
+      scanNow();
+    });
   };
 
   const outerObserver = new MutationObserver(scheduleScan);
@@ -725,7 +652,6 @@ function initializeCommentEnhancement(signal) {
   observers.push(outerObserver);
 
   commentEnhancementCleanup = () => {
-    if (scanTimer) { clearTimeout(scanTimer); scanTimer = 0; }
     observers.forEach(observer => observer.disconnect());
     observers.length = 0;
   };
@@ -1205,11 +1131,31 @@ function observeLazyImages(nodes, signal) {
   });
 }
 
+function initializeLatestCommentPreviews() {
+  document.querySelectorAll('.latest-text').forEach(el => {
+    if (el.dataset.commentPreviewReady === 'true') return;
+    const raw = el.textContent || '';
+    if (!/<\/?[a-z][^>]*>|&[a-z#0-9]+;/i.test(raw)) {
+      el.dataset.commentPreviewReady = 'true';
+      return;
+    }
+    try {
+      const doc = new DOMParser().parseFromString(raw, 'text/html');
+      const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+      el.textContent = text || '查看评论';
+    } catch {
+      el.textContent = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || '查看评论';
+    }
+    el.dataset.commentPreviewReady = 'true';
+  });
+}
+
 function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
   initializeHeroTypewriter(pageAbort.signal);
   repairProjectTables();
+  initializeLatestCommentPreviews();
   enhanceArticle(pageAbort.signal);
   initializeGithubCalendar(pageAbort.signal);
   initializeApplicationForm();
@@ -1440,12 +1386,23 @@ async function waitForSlowPage(visit) {
   if (result === 'error') cleanupPageLoader();
 }
 
+function isDirectResourceUrl(url) {
+  try {
+    const path = new URL(url, location.href).pathname;
+    if (/\.(?:xml|rss|atom|json|txt|pdf|zip|gz|7z|rar|png|jpe?g|gif|webp|svg|ico|css|js|mjs|woff2?|ttf|otf|eot|mp3|mp4|webm|mov)\/?$/i.test(path)) return true;
+    return /(?:^|\/)(?:rss|feed|atom|sitemap)(?:\.[a-z0-9]+)?\/?$/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
 function initializeSwup() {
   if (body.dataset.swupEnabled !== 'true') return;
   swup = new Swup({
     containers: ['#swup'],
     native: supportsViewTransition && !reducedMotion.matches,
     animationSelector: false,
+    ignoreVisit: url => isDirectResourceUrl(url),
     plugins: [new SwupHeadPlugin({ persistAssets: true, awaitAssets: true })],
   });
   window.tinyeSwup = swup;
