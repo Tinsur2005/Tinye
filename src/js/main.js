@@ -1595,7 +1595,7 @@ if (body.dataset.preload === 'true') {
 }
 
 document.addEventListener('click', event => {
-  const loginTrigger = event.target.closest('.nav-actions .user-entry[data-login-mode="modal"]');
+  const loginTrigger = event.target.closest('.user-entry[data-login-mode="modal"]');
   if (loginTrigger) {
     event.preventDefault();
     openLoginModal(loginTrigger);
