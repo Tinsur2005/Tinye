@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" th:if="${csrfToken != null}" th:content="${csrfToken}" />
   <slot name="head"><title th:text="${site.title}">Tinye</title></slot>
   <script th:inline="javascript">
     (() => {
@@ -53,7 +54,7 @@
               <div class="user-dropdown-panel">
                 <a class="user-dropdown-item" th:href="@{/console}" role="menuitem" data-user-console hidden>控制中心</a>
                 <a class="user-dropdown-item" th:href="@{/uc}" role="menuitem">用户中心</a>
-                <a class="user-dropdown-item" th:href="@{/logout}" role="menuitem">退出登录</a>
+                <a class="user-dropdown-item" th:href="@{/logout}" role="menuitem" data-no-swup data-logout>退出登录</a>
               </div>
             </div>
           </div>

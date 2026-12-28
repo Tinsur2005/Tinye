@@ -30,6 +30,7 @@ let userModuleRequest = null;
 let loginModal = null;
 let loginModalTrigger = null;
 let loginModalCloseTimer = null;
+let logoutInProgress = false;
 const LAZY_ROOT_MARGIN = 320;
 const LAZY_MIN_EDGE = 44;
 
@@ -1283,6 +1284,55 @@ function closeLoginModal() {
   }, 200);
 }
 
+async function logoutAndReturn(trigger) {
+  if (logoutInProgress) return;
+  logoutInProgress = true;
+  try {
+    let token = document.querySelector('meta[name="csrf-token"]')?.content?.trim() || '';
+    if (!token) {
+      const page = await fetch('/logout', { credentials: 'same-origin' });
+      if (page.ok) {
+        const doc = new DOMParser().parseFromString(await page.text(), 'text/html');
+        token = doc.querySelector('input[name="_csrf"]')?.value || '';
+      }
+    }
+    if (!token) throw new Error('missing csrf token');
+    const response = await fetch('/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: new URLSearchParams({ _csrf: token }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    let target = location.pathname + location.search + location.hash;
+    if (isGatewayPageUrl(target)) {
+      target = '/';
+    } else {
+      try {
+        const check = await fetch(target, {
+          credentials: 'same-origin',
+          redirect: 'manual',
+          cache: 'no-store',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (check.type === 'opaqueredirect' || check.status === 0 || check.status === 401 || check.status === 403 || check.status >= 400) {
+          target = '/';
+        }
+      } catch {
+        target = '/';
+      }
+    }
+    location.assign(target);
+  } catch {
+    logoutInProgress = false;
+    const fallback = trigger?.getAttribute('href');
+    if (fallback) location.assign(fallback);
+  }
+}
+
 function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
@@ -1595,6 +1645,12 @@ if (body.dataset.preload === 'true') {
 }
 
 document.addEventListener('click', event => {
+  const logoutTrigger = event.target.closest('a[data-logout]');
+  if (logoutTrigger) {
+    event.preventDefault();
+    logoutAndReturn(logoutTrigger);
+    return;
+  }
   const loginTrigger = event.target.closest('.user-entry[data-login-mode="modal"]');
   if (loginTrigger) {
     event.preventDefault();
