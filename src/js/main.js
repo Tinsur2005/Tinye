@@ -1545,7 +1545,7 @@ function initializeSwup() {
     containers: ['#swup'],
     native: supportsViewTransition && !reducedMotion.matches,
     animationSelector: false,
-    ignoreVisit: url => isDirectResourceUrl(url) || isGatewayPageUrl(url),
+    ignoreVisit: (url, { el } = {}) => Boolean(el?.closest('[data-no-swup]')) || isDirectResourceUrl(url) || isGatewayPageUrl(url),
     plugins: [new SwupHeadPlugin({ persistAssets: true, awaitAssets: true })],
   });
   window.tinyeSwup = swup;
