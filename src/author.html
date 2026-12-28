@@ -6,11 +6,11 @@
     <meta property="og:description" th:content="${author.spec.bio}" th:if="${theme.config.seo.enable_og && !#strings.isEmpty(author.spec.bio)}" />
   </template>
 
-  <main class="profile-page container" id="main-content" data-profile-page th:attr="data-profile-username=${author.metadata.name},data-profile-permalink=${author.status.permalink}" th:with="profileAvatar=${!#strings.isEmpty(author.spec.avatar) ? author.spec.avatar : theme.config.hero.avatar},joinedAt=${author.spec.registeredAt != null ? author.spec.registeredAt : author.metadata.creationTimestamp}">
+  <main class="profile-page container" id="main-content" data-profile-page th:attr="data-profile-username=${author.metadata.name}">
     <section class="profile-hero" aria-label="用户资料">
       <div class="profile-hero-main">
         <div class="profile-avatar">
-          <img th:src="${!#strings.isEmpty(profileAvatar) ? profileAvatar : @{/assets/images/avatar.svg}}" th:alt="|${author.spec.displayName}的头像|" th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" th:data-profile-fallback="@{/assets/images/avatar.svg}" data-profile-avatar decoding="async" />
+          <img th:src="${#strings.isEmpty(author.spec.avatar)} ? @{/assets/images/avatar.svg} : ${author.spec.avatar}" th:alt="|${author.spec.displayName}的头像|" th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" th:attr="data-profile-fallback=@{/assets/images/avatar.svg}" data-profile-avatar decoding="async" />
         </div>
         <div class="profile-info">
           <div class="profile-name-row">
@@ -22,7 +22,7 @@
           <div class="profile-meta">
             <span class="profile-meta-item">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
-              加入于 <time th:datetime="${#temporals.formatISO(joinedAt)}" th:text="${#temporals.format(joinedAt,'yyyy年M月')}">2026年12月</time>
+              加入于 <time th:if="${author.spec.registeredAt != null or author.metadata.creationTimestamp != null}" th:datetime="${#temporals.formatISO(author.spec.registeredAt != null ? author.spec.registeredAt : author.metadata.creationTimestamp)}" th:text="${#temporals.format(author.spec.registeredAt != null ? author.spec.registeredAt : author.metadata.creationTimestamp,'yyyy年M月')}">2026年12月</time>
             </span>
             <span class="profile-meta-item">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 11h6M9 15h6"/></svg>
@@ -95,7 +95,7 @@
         </div>
         <div class="profile-avatar-editor">
           <div class="profile-avatar profile-avatar-sm">
-            <img th:src="${!#strings.isEmpty(profileAvatar) ? profileAvatar : @{/assets/images/avatar.svg}}" th:alt="|${author.spec.displayName}的头像|" th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" th:data-profile-fallback="@{/assets/images/avatar.svg}" data-profile-avatar decoding="async" />
+            <img th:src="${#strings.isEmpty(author.spec.avatar)} ? @{/assets/images/avatar.svg} : ${author.spec.avatar}" th:alt="|${author.spec.displayName}的头像|" th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" th:attr="data-profile-fallback=@{/assets/images/avatar.svg}" data-profile-avatar decoding="async" />
           </div>
           <div class="profile-avatar-actions">
             <label class="button button-ghost profile-file-button">
