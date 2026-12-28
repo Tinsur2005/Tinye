@@ -3,6 +3,7 @@ import { IconPlug } from "@halo-dev/components";
 import { markRaw } from "vue";
 import TinyeDependencyWidget from "./components/TinyeDependencyWidget.vue";
 import DependencyView from "./views/DependencyView.vue";
+import UcRedirect from "./uc/UcRedirect.vue";
 import "./style.css";
 
 export default definePlugin({
@@ -28,7 +29,32 @@ export default definePlugin({
       },
     },
   ],
-  ucRoutes: [],
+  ucRoutes: [
+    {
+      path: "/",
+      name: "Root",
+      component: UcRedirect,
+      children: [
+        {
+          path: ":pathMatch(.*)*",
+          name: "TinyeUcCatchAll",
+          component: UcRedirect,
+        },
+      ],
+    },
+    {
+      path: "/posts",
+      name: "PostsRoot",
+      component: UcRedirect,
+      props: { tab: "home" },
+    },
+    {
+      path: "/notifications",
+      name: "NotificationsRoot",
+      component: UcRedirect,
+      props: { tab: "notifications" },
+    },
+  ],
   extensionPoints: {
     "console:dashboard:widgets:create": () => {
       return [

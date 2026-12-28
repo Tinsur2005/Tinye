@@ -2,7 +2,9 @@ import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import lazyFishRowUrl from '../assets/lazy-fish-row.svg?url&no-inline';
 import lazyFishRowStaticUrl from '../assets/lazy-fish-row-static.svg?url&no-inline';
+import { initializeProfilePage } from './profile.js';
 import '../css/main.css';
+import '../css/profile.css';
 
 const root = document.documentElement;
 const body = document.body;
@@ -27,6 +29,7 @@ let loaderUsesNativeTransition = false;
 let lazyImageObserver = null;
 let commentEnhancementCleanup = null;
 let userModuleRequest = null;
+let currentUserDetail = null;
 let loginModal = null;
 let loginModalTrigger = null;
 let loginModalCloseTimer = null;
@@ -1155,41 +1158,92 @@ function initializeLatestCommentPreviews() {
   });
 }
 
-function initializeUserModule() {
-  if (userModuleRequest || !document.querySelector('[data-user-link]')) return;
-  userModuleRequest = fetch('/apis/uc.api.halo.run/v1alpha1/users/-', {
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json' },
-  }).then(response => response.ok ? response.json() : null).then(data => {
-    const profile = data?.user ?? data;
-    const username = profile?.metadata?.name ?? profile?.name ?? '';
-    if (!profile || !username || username === 'anonymousUser') return;
-    const avatar = String(profile.spec?.avatar ?? profile.avatar ?? '').trim();
-    const displayName = String(profile.spec?.displayName ?? profile.displayName ?? username).trim() || username;
-    const roles = Array.isArray(data?.roles) ? data.roles : [];
-    const canAccessConsole = roles.some(role => {
-      const metadata = role?.metadata || {};
-      const name = metadata.name || '';
-      if (name === 'super-role') return true;
-      const annotations = metadata.annotations || {};
-      const disallow = String(annotations['rbac.authorization.halo.run/disallow-access-console'] || '').trim().toLowerCase() === 'true';
-      return Boolean(name) && !disallow && !['guest', 'anonymous', 'authenticated'].includes(name);
-    });
-    document.querySelectorAll('[data-user-console]').forEach(item => { item.hidden = !canAccessConsole; });
-    document.querySelectorAll('[data-user-link]').forEach(link => {
-      const label = `${displayName} · 个人中心`;
-      link.setAttribute('aria-label', `${displayName}的个人中心`);
-      link.title = label;
-      const host = link.querySelector('[data-user-avatar]');
-      if (!avatar || !host || host.querySelector('img')) return;
-      const img = document.createElement('img');
-      img.src = avatar;
+function userProfilePath(data) {
+  const profile = data?.user ?? data;
+  const username = profile?.metadata?.name ?? profile?.name ?? '';
+  if (!username || username === 'anonymousUser') return '/uc';
+  const permalink = profile?.status?.permalink;
+  if (typeof permalink === 'string' && permalink.trim()) {
+    try {
+      const url = new URL(permalink, location.origin);
+      if (url.origin === location.origin) return `${url.pathname}${url.search}${url.hash}`;
+    } catch {}
+  }
+  return `/authors/${encodeURIComponent(username)}`;
+}
+
+function updateUserModuleUI(data) {
+  const profile = data?.user ?? data;
+  const username = profile?.metadata?.name ?? profile?.name ?? '';
+  if (!profile || !username || username === 'anonymousUser') return;
+  const avatar = String(profile.spec?.avatar ?? profile.avatar ?? '').trim();
+  const displayName = String(profile.spec?.displayName ?? profile.displayName ?? username).trim() || username;
+  const profilePath = userProfilePath(data);
+  const roles = Array.isArray(data?.roles) ? data.roles : [];
+  const canAccessConsole = roles.some(role => {
+    const metadata = role?.metadata || {};
+    const name = metadata.name || '';
+    if (name === 'super-role') return true;
+    const annotations = metadata.annotations || {};
+    const disallow = String(annotations['rbac.authorization.halo.run/disallow-access-console'] || '').trim().toLowerCase() === 'true';
+    return Boolean(name) && !disallow && !['guest', 'anonymous', 'authenticated'].includes(name);
+  });
+  document.querySelectorAll('[data-user-console]').forEach(item => { item.hidden = !canAccessConsole; });
+  document.querySelectorAll('[data-user-center], [data-user-link]').forEach(link => {
+    if (link.getAttribute('href') !== profilePath) link.setAttribute('href', profilePath);
+  });
+  document.querySelectorAll('[data-user-link]').forEach(link => {
+    const label = `${displayName} · 个人主页`;
+    link.setAttribute('aria-label', `${displayName}的个人主页`);
+    link.title = label;
+    const host = link.querySelector('[data-user-avatar]');
+    if (!host) return;
+    let img = host.querySelector('img');
+    if (!avatar) {
+      img?.remove();
+      return;
+    }
+    if (!img) {
+      img = document.createElement('img');
       img.alt = '';
       img.decoding = 'async';
       img.addEventListener('error', () => img.remove(), { once: true });
       host.append(img);
-    });
-  }).catch(() => {});
+    }
+    if (img.getAttribute('src') !== avatar) img.src = avatar;
+  });
+}
+
+function fetchCurrentUserDetail(force = false) {
+  if (!force && currentUserDetail) return Promise.resolve(currentUserDetail);
+  if (userModuleRequest && !force) return userModuleRequest;
+  const request = fetch('/apis/uc.api.halo.run/v1alpha1/users/-', {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  }).then(response => response.ok ? response.json() : null).then(data => {
+    const profile = data?.user ?? data;
+    const username = profile?.metadata?.name ?? profile?.name ?? '';
+    if (!profile || !username || username === 'anonymousUser') return null;
+    currentUserDetail = data;
+    updateUserModuleUI(data);
+    return data;
+  }).catch(() => null).finally(() => {
+    if (userModuleRequest === request) userModuleRequest = null;
+  });
+  userModuleRequest = request;
+  return request;
+}
+
+function setCurrentUserDetail(data) {
+  if (!data?.user) return;
+  currentUserDetail = data;
+  updateUserModuleUI(data);
+}
+
+function initializeUserModule() {
+  if (!document.querySelector('[data-user-link]')) return;
+  fetchCurrentUserDetail();
 }
 
 function isAuthFlowPath(pathname) {
@@ -1340,6 +1394,7 @@ function initializePage(isNavigation = false) {
   repairProjectTables();
   initializeLatestCommentPreviews();
   initializeUserModule();
+  initializeProfilePage({ signal: pageAbort.signal, getCurrentUser: () => fetchCurrentUserDetail(), updateCurrentUser: setCurrentUserDetail, showToast });
   enhanceArticle(pageAbort.signal);
   initializeGithubCalendar(pageAbort.signal);
   initializeApplicationForm();

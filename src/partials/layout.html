@@ -49,11 +49,11 @@
         <div class="nav-user">
           <a class="user-entry" sec:authorize="isAnonymous()" th:href="@{/login}" th:attr="data-login-mode=${!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect'}" aria-label="登录" title="登录"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></a>
           <div class="nav-user-account" sec:authorize="isAuthenticated()">
-            <a class="user-entry user-entry-account" th:href="@{/uc}" aria-label="个人中心" title="个人中心" aria-haspopup="true" data-user-link><span class="user-avatar" data-user-avatar><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span></a>
+            <a class="user-entry user-entry-account" th:href="@{/uc}" aria-label="个人中心" title="个人中心" aria-haspopup="true" data-user-link data-user-center><span class="user-avatar" data-user-avatar><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span></a>
             <div class="user-dropdown" role="menu" aria-label="账户菜单">
               <div class="user-dropdown-panel">
                 <a class="user-dropdown-item" th:href="@{/console}" role="menuitem" data-user-console hidden>控制中心</a>
-                <a class="user-dropdown-item" th:href="@{/uc}" role="menuitem">用户中心</a>
+                <a class="user-dropdown-item" th:href="@{/uc}" role="menuitem" data-user-center>用户中心</a>
                 <a class="user-dropdown-item" th:href="@{/logout}" role="menuitem" data-no-swup data-logout>退出登录</a>
               </div>
             </div>

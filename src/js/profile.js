@@ -1,0 +1,1297 @@
+const PROFILE_API = '/apis/uc.api.halo.run/v1alpha1/users/-';
+const AUTH_PROVIDERS_API = '/apis/api.console.halo.run/v1alpha1/auth-providers';
+const NOTIFICATION_API = '/apis/api.notification.halo.run/v1alpha1/userspaces';
+const PASSWORD_PATTERN = /^[A-Za-z0-9!@#$%^&*.?]+$/;
+const PROFILE_TABS = ['home', 'account', 'security', 'notifications'];
+const TAB_ALIASES = {
+  '': 'home',
+  home: 'home',
+  posts: 'home',
+  post: 'home',
+  profile: 'account',
+  account: 'account',
+  setting: 'account',
+  settings: 'account',
+  security: 'security',
+  password: 'security',
+  bindings: 'security',
+  notifications: 'notifications',
+  notification: 'notifications',
+  messages: 'notifications',
+};
+
+export function initializeProfilePage({ signal, getCurrentUser, updateCurrentUser, showToast }) {
+  const root = document.querySelector('[data-profile-page]');
+  if (!root || signal?.aborted) return;
+  const username = root.dataset.profileUsername || '';
+  if (!username) return;
+
+  const selfNodes = root.querySelectorAll(
+    '[data-profile-self-only], [data-profile-panel]:not([data-profile-panel="home"])'
+  );
+  if (!selfNodes.length) return;
+
+  void activateSelfProfile({
+    root,
+    username,
+    signal,
+    getCurrentUser,
+    updateCurrentUser,
+    showToast,
+  });
+}
+
+async function activateSelfProfile({ root, username, signal, getCurrentUser, updateCurrentUser, showToast }) {
+  let detail = null;
+  try {
+    detail = await getCurrentUser();
+  } catch {
+    detail = null;
+  }
+  if (signal?.aborted || !detail?.user) return;
+  if ((detail.user.metadata?.name || '') !== username) return;
+
+  const q = selector => root.querySelector(selector);
+  const qa = selector => [...root.querySelectorAll(selector)];
+  const state = {
+    activeTab: 'home',
+    providersLoaded: false,
+    providersLoading: false,
+    providers: [],
+    codeTimer: 0,
+    notifications: {
+      initialized: false,
+      loading: false,
+      requestId: 0,
+      filter: 'unread',
+      page: 1,
+      size: 15,
+      items: [],
+      total: 0,
+      hasNext: false,
+      loadedFilter: '',
+      statsLoaded: false,
+      stats: { unread: 0, read: 0 },
+    },
+  };
+
+  let activeModal = null;
+  const pendingReadMutations = new WeakMap();
+
+  function openModal({ title, content, footer = [], onClose, wide = false }) {
+    if (activeModal) activeModal.close();
+    const overlay = document.createElement('div');
+    overlay.className = 'profile-modal';
+    const backdrop = document.createElement('div');
+    backdrop.className = 'profile-modal-backdrop';
+    const dialog = document.createElement('div');
+    dialog.className = `profile-modal-dialog${wide ? ' is-wide' : ''}`;
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const titleId = `profile-modal-title-${Date.now()}`;
+    dialog.setAttribute('aria-labelledby', titleId);
+
+    const header = document.createElement('div');
+    header.className = 'profile-modal-header';
+    const heading = document.createElement('h2');
+    heading.id = titleId;
+    heading.textContent = title || '';
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'profile-modal-close';
+    closeButton.setAttribute('aria-label', '关闭');
+    closeButton.innerHTML =
+      '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    header.append(heading, closeButton);
+
+    const body = document.createElement('div');
+    body.className = 'profile-modal-body';
+    if (content instanceof Node) body.append(content);
+    else if (typeof content === 'string') body.innerHTML = content;
+
+    const footerElement = document.createElement('div');
+    footerElement.className = 'profile-modal-footer';
+    footerElement.hidden = !footer.length;
+    footer.forEach(item => footerElement.append(item));
+
+    dialog.append(header, body, footerElement);
+    overlay.append(backdrop, dialog);
+    document.body.append(overlay);
+    document.documentElement.classList.add('profile-modal-open');
+
+    const previousFocus = document.activeElement;
+    let closed = false;
+    const onKeydown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    };
+    function close(notify = true) {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKeydown);
+      overlay.classList.remove('is-open');
+      document.documentElement.classList.remove('profile-modal-open');
+      window.setTimeout(() => overlay.remove(), 200);
+      if (activeModal?.close === close) activeModal = null;
+      previousFocus?.focus?.({ preventScroll: true });
+      if (notify) onClose?.();
+    }
+    const handle = { overlay, dialog, body, footer: footerElement, close };
+    activeModal = handle;
+    backdrop.addEventListener('click', () => close());
+    closeButton.addEventListener('click', () => close());
+    document.addEventListener('keydown', onKeydown);
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      closeButton.focus({ preventScroll: true });
+    });
+    return handle;
+  }
+
+  function confirmDialog({ title, message, confirmText = '确定', cancelText = '取消', danger = false }) {
+    return new Promise(resolve => {
+      let settled = false;
+      let modal = null;
+      function finish(value) {
+        if (settled) return;
+        settled = true;
+        modal?.close(false);
+        resolve(value);
+      }
+      const text = document.createElement('p');
+      text.className = 'profile-modal-text';
+      text.textContent = message || '';
+      const cancelButton = createButton(cancelText, 'button-ghost', () => finish(false));
+      const confirmButton = createButton(confirmText, danger ? 'button-danger' : 'button-primary', () => finish(true));
+      modal = openModal({
+        title,
+        content: text,
+        footer: [cancelButton, confirmButton],
+        onClose: () => finish(false),
+      });
+    });
+  }
+
+  if (signal) {
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearInterval(state.codeTimer);
+        state.codeTimer = 0;
+        activeModal?.close();
+      },
+      { once: true }
+    );
+  }
+
+  const accountForm = q('[data-profile-account-form]');
+  const displayNameInput = q('[data-profile-display-name-input]');
+  const bioInput = q('[data-profile-bio-input]');
+  const accountMessage = q('[data-profile-account-message]');
+  const accountSubmit = q('[data-profile-account-submit]');
+
+  const avatarInput = q('[data-profile-avatar-input]');
+  const avatarRemove = q('[data-profile-avatar-remove]');
+  const avatarMessage = q('[data-profile-avatar-message]');
+
+  const emailDisplay = q('[data-profile-email]');
+  const emailStatus = q('[data-profile-email-status]');
+  const emailDetails = q('[data-profile-email-details]');
+  const emailForm = q('[data-profile-email-form]');
+  const emailInput = q('[data-profile-email-input]');
+  const codeInput = q('[data-profile-code-input]');
+  const emailPasswordInput = q('[data-profile-email-password]');
+  const emailPasswordHint = q('[data-profile-email-password-hint]');
+  const sendCodeButton = q('[data-profile-send-code]');
+  const emailMessage = q('[data-profile-email-message]');
+  const emailSubmit = q('[data-profile-email-submit]');
+
+  const passwordForm = q('[data-profile-password-form]');
+  const passwordHint = q('[data-profile-password-hint]');
+  const oldPasswordField = q('[data-profile-old-password-field]');
+  const passwordMessage = q('[data-profile-password-message]');
+  const passwordSubmit = q('[data-profile-password-submit]');
+
+  const providersContainer = q('[data-profile-providers]');
+  const providersRefresh = q('[data-profile-providers-refresh]');
+
+  const notifFilterButtons = qa('[data-profile-notif-filter]');
+  const notifList = q('[data-profile-notif-list]');
+  const notifStatus = q('[data-profile-notif-status]');
+  const notifMore = q('[data-profile-notif-more]');
+  const notifRefresh = q('[data-profile-notif-refresh]');
+  const notifReadAll = q('[data-profile-notif-read-all]');
+  const notifCounts = {
+    unread: q('[data-profile-notif-count="unread"]'),
+    read: q('[data-profile-notif-count="read"]'),
+  };
+
+  function setMessage(element, text = '', type = '') {
+    if (!element) return;
+    element.textContent = text;
+    element.classList.remove('success', 'error');
+    if (type) element.classList.add(type);
+  }
+
+  function createButton(label, className, onClick, type = 'button') {
+    const button = document.createElement('button');
+    button.type = type;
+    button.className = `button ${className}`;
+    button.textContent = label;
+    if (onClick) button.addEventListener('click', onClick);
+    return button;
+  }
+
+  async function apiRequest(url, { method = 'GET', body, signal: requestSignal = signal, headers = {} } = {}) {
+    const init = {
+      method,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...headers },
+      signal: requestSignal,
+      cache: 'no-store',
+    };
+    if (body !== undefined && body !== null) {
+      if (body instanceof FormData) {
+        init.body = body;
+      } else {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(body);
+      }
+    }
+    const response = await fetch(url, init);
+    const text = await response.text();
+    let data = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text;
+      }
+    }
+    if (!response.ok) {
+      const message =
+        data && typeof data === 'object'
+          ? data.detail || data.title || data.message || ''
+          : '';
+      const error = new Error(message || `请求失败（${response.status}）`);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
+  }
+
+  function setAvatarImage(src) {
+    qa('[data-profile-avatar]').forEach(img => {
+      const fallback = img.dataset.profileFallback || '';
+      if (!img.dataset.profileAvatarBound) {
+        img.dataset.profileAvatarBound = 'true';
+        img.addEventListener('error', () => {
+          if (fallback && img.getAttribute('src') !== fallback) img.src = fallback;
+        });
+      }
+      const next = src || fallback;
+      if (next && img.getAttribute('src') !== next) img.src = next;
+    });
+  }
+
+  function applyUserDetail() {
+    const user = detail?.user || {};
+    const spec = user.spec || {};
+    const displayName = String(spec.displayName || username).trim() || username;
+    const bio = String(spec.bio || '').trim();
+    const avatar = String(spec.avatar || '').trim();
+    const email = String(spec.email || '').trim();
+    const emailVerified = Boolean(spec.emailVerified);
+    const passwordSet = Boolean(detail?.passwordSet);
+
+    qa('[data-profile-display-name]').forEach(element => {
+      element.textContent = displayName;
+    });
+
+    const bioElement = q('[data-profile-bio]');
+    const bioEmptyElement = q('[data-profile-bio-empty]');
+    if (bioElement && bioEmptyElement) {
+      if (bio) {
+        bioElement.textContent = bio;
+        bioElement.hidden = false;
+        bioEmptyElement.hidden = true;
+      } else {
+        bioElement.hidden = true;
+        bioEmptyElement.hidden = false;
+      }
+    } else if (bioElement) {
+      bioElement.textContent = bio;
+      bioElement.hidden = !bio;
+    }
+
+    setAvatarImage(avatar);
+
+    if (emailDisplay) emailDisplay.textContent = email || '未设置';
+    if (emailStatus) {
+      emailStatus.textContent = !email ? '未设置' : emailVerified ? '已验证' : '未验证';
+      emailStatus.classList.toggle('is-verified', Boolean(email && emailVerified));
+      emailStatus.classList.toggle('is-unverified', Boolean(email && !emailVerified));
+    }
+    if (emailInput && document.activeElement !== emailInput && !emailInput.dataset.touched) {
+      emailInput.value = email;
+    }
+    if (emailPasswordInput) {
+      const field = emailPasswordInput.closest('.profile-field');
+      if (field) field.hidden = !passwordSet;
+      emailPasswordInput.disabled = !passwordSet;
+      emailPasswordInput.required = passwordSet;
+    }
+    if (emailPasswordHint) emailPasswordHint.hidden = passwordSet;
+
+    if (passwordHint) {
+      passwordHint.textContent = passwordSet
+        ? '定期更换密码可以让账号更安全。'
+        : '当前账号尚未设置登录密码，设置后可使用账号密码登录。';
+    }
+    if (oldPasswordField) {
+      oldPasswordField.hidden = !passwordSet;
+      const oldInput = oldPasswordField.querySelector('input');
+      if (oldInput) {
+        oldInput.disabled = !passwordSet;
+        oldInput.required = passwordSet;
+      }
+    }
+
+    if (displayNameInput && document.activeElement !== displayNameInput && !displayNameInput.dataset.touched) {
+      displayNameInput.value = String(spec.displayName || '');
+    }
+    if (bioInput && document.activeElement !== bioInput && !bioInput.dataset.touched) {
+      bioInput.value = String(spec.bio || '');
+    }
+  }
+
+  function syncAccountForm(force = false) {
+    const spec = detail?.user?.spec || {};
+    if (displayNameInput && (force || !displayNameInput.dataset.touched)) {
+      displayNameInput.value = String(spec.displayName || '');
+    }
+    if (bioInput && (force || !bioInput.dataset.touched)) {
+      bioInput.value = String(spec.bio || '');
+    }
+    if (emailInput && (force || !emailInput.dataset.touched)) {
+      emailInput.value = String(spec.email || '');
+    }
+  }
+
+  function tabFromLocation() {
+    const raw = (new URLSearchParams(location.search).get('tab') || '').toLowerCase();
+    return TAB_ALIASES[raw] || 'home';
+  }
+
+  function updateTabUrl(tab) {
+    try {
+      const url = new URL(location.href);
+      if (tab === 'home') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', tab);
+      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {}
+  }
+
+  function setActiveTab(tab, { updateUrl = true } = {}) {
+    const nextTab = PROFILE_TABS.includes(tab) ? tab : 'home';
+    state.activeTab = nextTab;
+    qa('[data-profile-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.profilePanel !== nextTab;
+    });
+    qa('[data-profile-tab-link]').forEach(link => {
+      const active = link.dataset.profileTabLink === nextTab;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    if (updateUrl) updateTabUrl(nextTab);
+    if (nextTab === 'security') void ensureProvidersLoaded();
+    if (nextTab === 'notifications') void ensureNotificationsLoaded();
+  }
+
+  function validateDisplayNameInput() {
+    if (!displayNameInput) return true;
+    if (!displayNameInput.value.trim()) {
+      setMessage(accountMessage, '请填写显示名称。', 'error');
+      displayNameInput.focus();
+      return false;
+    }
+    return true;
+  }
+
+  if (accountForm) {
+    if (displayNameInput) displayNameInput.addEventListener('input', () => { displayNameInput.dataset.touched = 'true'; });
+    if (bioInput) bioInput.addEventListener('input', () => { bioInput.dataset.touched = 'true'; });
+    accountForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (accountSubmit?.disabled || !validateDisplayNameInput()) return;
+      const displayName = displayNameInput.value.trim();
+      const bio = bioInput.value.trim();
+      if (accountSubmit) accountSubmit.disabled = true;
+      setMessage(accountMessage, '正在保存…');
+      try {
+        const updated = await apiRequest(PROFILE_API, {
+          method: 'PUT',
+          body: { displayName, bio },
+        });
+        if (signal?.aborted) return;
+        if (updated?.metadata) {
+          detail.user = updated;
+        } else if (detail.user.spec) {
+          detail.user.spec.displayName = displayName;
+          detail.user.spec.bio = bio;
+        }
+        delete displayNameInput.dataset.touched;
+        delete bioInput.dataset.touched;
+        applyUserDetail();
+        syncAccountForm(true);
+        updateCurrentUser?.(detail);
+        setMessage(accountMessage, '资料已保存。', 'success');
+        showToast?.('个人资料已更新');
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setMessage(accountMessage, error.message || '保存失败，请稍后重试。', 'error');
+        }
+      } finally {
+        if (accountSubmit) accountSubmit.disabled = false;
+      }
+    });
+  }
+
+  if (avatarInput) {
+    avatarInput.addEventListener('change', async () => {
+      const file = avatarInput.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setMessage(avatarMessage, '请选择图片文件。', 'error');
+        avatarInput.value = '';
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', file);
+      setMessage(avatarMessage, '正在上传…');
+      try {
+        const updated = await apiRequest(`${PROFILE_API}/avatar`, {
+          method: 'POST',
+          body: formData,
+        });
+        if (signal?.aborted) return;
+        if (updated?.metadata) detail.user = updated;
+        applyUserDetail();
+        updateCurrentUser?.(detail);
+        setMessage(avatarMessage, '头像已更新。', 'success');
+        showToast?.('头像已更新');
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setMessage(avatarMessage, error.message || '头像上传失败。', 'error');
+        }
+      } finally {
+        avatarInput.value = '';
+      }
+    });
+  }
+
+  if (avatarRemove) {
+    avatarRemove.addEventListener('click', async () => {
+      const confirmed = await confirmDialog({
+        title: '移除头像',
+        message: '移除后将使用默认头像，确定继续吗？',
+        confirmText: '移除',
+        danger: true,
+      });
+      if (!confirmed || signal?.aborted) return;
+      setMessage(avatarMessage, '正在移除…');
+      try {
+        const updated = await apiRequest(`${PROFILE_API}/avatar`, { method: 'DELETE' });
+        if (signal?.aborted) return;
+        if (updated?.metadata) detail.user = updated;
+        else if (detail.user.spec) detail.user.spec.avatar = null;
+        applyUserDetail();
+        updateCurrentUser?.(detail);
+        setMessage(avatarMessage, '已移除头像。', 'success');
+        showToast?.('已移除头像');
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setMessage(avatarMessage, error.message || '移除头像失败。', 'error');
+        }
+      }
+    });
+  }
+
+  function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function startCodeCooldown() {
+    if (!sendCodeButton) return;
+    let seconds = 60;
+    clearInterval(state.codeTimer);
+    sendCodeButton.disabled = true;
+    sendCodeButton.textContent = `${seconds}s`;
+    state.codeTimer = window.setInterval(() => {
+      seconds -= 1;
+      if (seconds <= 0) {
+        clearInterval(state.codeTimer);
+        state.codeTimer = 0;
+        if (!signal?.aborted) {
+          sendCodeButton.disabled = false;
+          sendCodeButton.textContent = '重新发送';
+        }
+      } else if (!signal?.aborted) {
+        sendCodeButton.textContent = `${seconds}s`;
+      }
+    }, 1000);
+  }
+
+  if (emailInput) {
+    emailInput.addEventListener('input', () => { emailInput.dataset.touched = 'true'; });
+    if (codeInput) codeInput.addEventListener('input', () => { codeInput.dataset.touched = 'true'; });
+    if (emailPasswordInput) emailPasswordInput.addEventListener('input', () => { emailPasswordInput.dataset.touched = 'true'; });
+  }
+
+  if (sendCodeButton && emailInput) {
+    sendCodeButton.addEventListener('click', async () => {
+      if (sendCodeButton.disabled) return;
+      const email = emailInput.value.trim();
+      if (!isValidEmail(email)) {
+        setMessage(emailMessage, '请输入有效的邮箱地址。', 'error');
+        emailInput.focus();
+        return;
+      }
+      sendCodeButton.disabled = true;
+      sendCodeButton.textContent = '发送中…';
+      setMessage(emailMessage, '正在发送验证码…');
+      try {
+        await apiRequest(`${PROFILE_API}/send-email-verification-code`, {
+          method: 'POST',
+          body: { email },
+        });
+        if (signal?.aborted) return;
+        setMessage(emailMessage, '验证码已发送，请查收邮箱。', 'success');
+        startCodeCooldown();
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        sendCodeButton.disabled = false;
+        sendCodeButton.textContent = '发送验证码';
+        setMessage(emailMessage, error.message || '验证码发送失败，请稍后重试。', 'error');
+      }
+    });
+  }
+
+  if (emailForm) {
+    emailForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (emailSubmit?.disabled) return;
+      const email = emailInput?.value.trim() || '';
+      const code = codeInput?.value.trim() || '';
+      const password = emailPasswordInput?.value || '';
+      const passwordSet = Boolean(detail.passwordSet);
+      if (!isValidEmail(email)) {
+        setMessage(emailMessage, '请输入有效的邮箱地址。', 'error');
+        emailInput?.focus();
+        return;
+      }
+      if (!code) {
+        setMessage(emailMessage, '请输入邮箱收到的验证码。', 'error');
+        codeInput?.focus();
+        return;
+      }
+      if (!passwordSet) {
+        setMessage(emailMessage, '请先在“账号与安全”中设置登录密码，再修改邮箱。', 'error');
+        return;
+      }
+      if (!password) {
+        setMessage(emailMessage, '请输入当前密码以验证身份。', 'error');
+        emailPasswordInput?.focus();
+        return;
+      }
+      if (emailSubmit) emailSubmit.disabled = true;
+      setMessage(emailMessage, '正在验证…');
+      try {
+        await apiRequest(`${PROFILE_API}/verify-email`, {
+          method: 'POST',
+          body: { password, code },
+        });
+        if (signal?.aborted) return;
+        if (detail.user.spec) {
+          detail.user.spec.email = email;
+          detail.user.spec.emailVerified = true;
+        }
+        if (emailForm) emailForm.reset();
+        delete emailInput?.dataset.touched;
+        delete codeInput?.dataset.touched;
+        delete emailPasswordInput?.dataset.touched;
+        applyUserDetail();
+        updateCurrentUser?.(detail);
+        if (emailDetails) emailDetails.open = false;
+        setMessage(emailMessage, '邮箱已验证并更新。', 'success');
+        showToast?.('邮箱已更新');
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setMessage(emailMessage, error.message || '邮箱验证失败，请检查验证码或当前密码。', 'error');
+        }
+      } finally {
+        if (emailSubmit) emailSubmit.disabled = false;
+      }
+    });
+  }
+
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (passwordSubmit?.disabled) return;
+      const passwordSet = Boolean(detail.passwordSet);
+      const oldPassword = passwordForm.querySelector('[name="oldPassword"]')?.value || '';
+      const newPassword = passwordForm.querySelector('[name="password"]')?.value || '';
+      const confirmPassword = passwordForm.querySelector('[name="confirmPassword"]')?.value || '';
+      if (passwordSet && !oldPassword) {
+        setMessage(passwordMessage, '请输入当前密码。', 'error');
+        passwordForm.querySelector('[name="oldPassword"]')?.focus();
+        return;
+      }
+      if (newPassword.length < 5 || newPassword.length > 257 || !PASSWORD_PATTERN.test(newPassword)) {
+        setMessage(passwordMessage, '密码需为 5-257 位，仅支持字母、数字以及 !@#$%^&*.?', 'error');
+        passwordForm.querySelector('[name="password"]')?.focus();
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setMessage(passwordMessage, '两次输入的新密码不一致。', 'error');
+        passwordForm.querySelector('[name="confirmPassword"]')?.focus();
+        return;
+      }
+      if (passwordSubmit) passwordSubmit.disabled = true;
+      setMessage(passwordMessage, '正在保存…');
+      try {
+        const body = passwordSet ? { oldPassword, password: newPassword } : { password: newPassword };
+        const updated = await apiRequest(`${PROFILE_API}/password`, {
+          method: 'PUT',
+          body,
+        });
+        if (signal?.aborted) return;
+        if (updated?.metadata) detail.user = updated;
+        detail.passwordSet = true;
+        passwordForm.reset();
+        applyUserDetail();
+        updateCurrentUser?.(detail);
+        setMessage(passwordMessage, passwordSet ? '密码已更新。' : '登录密码已设置。', 'success');
+        showToast?.(passwordSet ? '登录密码已更新' : '登录密码已设置');
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          setMessage(passwordMessage, error.message || '密码保存失败，请检查当前密码。', 'error');
+        }
+      } finally {
+        if (passwordSubmit) passwordSubmit.disabled = false;
+      }
+    });
+  }
+
+  function renderProvidersMessage(text, type = '') {
+    if (!providersContainer) return;
+    providersContainer.replaceChildren();
+    const p = document.createElement('p');
+    p.className = `profile-loading${type ? ` is-${type}` : ''}`;
+    p.textContent = text;
+    providersContainer.append(p);
+  }
+
+  function providerLogoUrl(provider) {
+    const logo = typeof provider?.logo === 'string' ? provider.logo.trim() : '';
+    if (!logo) return '';
+    if (/^data:image\//i.test(logo)) return logo;
+    try {
+      const url = new URL(logo, location.origin);
+      if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+    } catch {}
+    return '';
+  }
+
+  function providerInitial(provider) {
+    const name = String(provider?.displayName || provider?.name || '?').trim();
+    return name.slice(0, 1).toUpperCase() || '?';
+  }
+
+  function renderProviders(providers) {
+    if (!providersContainer) return;
+    providersContainer.replaceChildren();
+    if (!providers.length) {
+      const empty = document.createElement('p');
+      empty.className = 'profile-loading';
+      empty.textContent = '暂无可绑定的第三方账号。';
+      providersContainer.append(empty);
+      return;
+    }
+    providers.forEach(provider => {
+      const row = document.createElement('div');
+      row.className = 'profile-provider';
+
+      const logo = document.createElement('div');
+      logo.className = 'profile-provider-logo';
+      const logoUrl = providerLogoUrl(provider);
+      if (logoUrl) {
+        const img = document.createElement('img');
+        img.src = logoUrl;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.addEventListener('error', () => {
+          img.remove();
+          logo.textContent = providerInitial(provider);
+        });
+        logo.append(img);
+      } else {
+        logo.textContent = providerInitial(provider);
+      }
+
+      const main = document.createElement('div');
+      main.className = 'profile-provider-main';
+      const name = document.createElement('strong');
+      name.textContent = provider.displayName || provider.name || '第三方账号';
+      const desc = document.createElement('p');
+      desc.textContent = provider.description || '绑定后可使用该账号快捷登录。';
+      main.append(name, desc);
+
+      const action = document.createElement('div');
+      action.className = 'profile-provider-action';
+      if (provider.isBound) {
+        const badge = document.createElement('span');
+        badge.className = 'profile-badge is-verified';
+        badge.textContent = '已绑定';
+        const unbindButton = createButton('解除绑定', 'button-ghost', async () => {
+          if (!provider.unbindingUrl || unbindButton.disabled) return;
+          const confirmed = await confirmDialog({
+            title: `解除绑定 ${provider.displayName || '第三方账号'}`,
+            message: '解绑后将无法使用该账号快捷登录，你仍然可以通过其他方式登录。',
+            confirmText: '解除绑定',
+            danger: true,
+          });
+          if (!confirmed || signal?.aborted) return;
+          unbindButton.disabled = true;
+          unbindButton.textContent = '处理中…';
+          try {
+            await apiRequest(provider.unbindingUrl, { method: 'PUT' });
+            if (signal?.aborted) return;
+            showToast?.('已解除账号绑定');
+            await loadProviders(true);
+          } catch (error) {
+            if (error.name !== 'AbortError') {
+              unbindButton.disabled = false;
+              unbindButton.textContent = '解除绑定';
+              showToast?.(error.message || '解除绑定失败，请稍后重试');
+            }
+          }
+        });
+        action.append(badge, unbindButton);
+      } else {
+        const bindButton = createButton('立即绑定', 'button-primary', () => {
+          if (!provider.bindingUrl) return;
+          try {
+            const url = new URL(provider.bindingUrl, location.href);
+            if (!/^https?:$/.test(url.protocol)) return;
+            url.searchParams.set('redirect_uri', location.href);
+            location.href = url.href;
+          } catch {
+            showToast?.('无法发起账号绑定，请稍后重试');
+          }
+        });
+        action.append(bindButton);
+      }
+
+      row.append(logo, main, action);
+      providersContainer.append(row);
+    });
+  }
+
+  async function loadProviders(force = false) {
+    if (!providersContainer || state.providersLoading) return;
+    if (state.providersLoaded && !force) return;
+    state.providersLoading = true;
+    if (providersRefresh) providersRefresh.disabled = true;
+    renderProvidersMessage(force ? '正在刷新账号绑定信息…' : '正在加载账号绑定信息…');
+    try {
+      const list = await apiRequest(AUTH_PROVIDERS_API);
+      if (signal?.aborted) return;
+      const usable = (Array.isArray(list) ? list : []).filter(
+        provider => provider && provider.enabled && provider.supportsBinding
+      );
+      state.providers = usable;
+      state.providersLoaded = true;
+      renderProviders(usable);
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      state.providersLoaded = false;
+      renderProvidersMessage(error.message || '账号绑定信息加载失败，请点击刷新重试。', 'error');
+    } finally {
+      state.providersLoading = false;
+      if (providersRefresh && !signal?.aborted) providersRefresh.disabled = false;
+    }
+  }
+
+  function ensureProvidersLoaded() {
+    if (!state.providersLoaded) void loadProviders(false);
+  }
+
+  if (providersRefresh) {
+    providersRefresh.addEventListener('click', () => {
+      void loadProviders(true);
+    });
+  }
+
+  function notificationBaseUrl() {
+    return `${NOTIFICATION_API}/${encodeURIComponent(username)}/notifications`;
+  }
+
+  function formatDateTime(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    const pad = number => String(number).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function stripHtml(value) {
+    if (!value) return '';
+    try {
+      const doc = new DOMParser().parseFromString(String(value), 'text/html');
+      return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+    } catch {
+      return String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+  }
+
+  function sanitizeNotificationHtml(dirty) {
+    if (!dirty) return '';
+    const allowedTags = new Set([
+      'A', 'P', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'DEL', 'CODE', 'PRE',
+      'BLOCKQUOTE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR',
+      'SPAN', 'DIV', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD',
+    ]);
+    const dangerousTags = new Set([
+      'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'BUTTON',
+      'TEXTAREA', 'SELECT', 'META', 'LINK', 'BASE', 'SVG', 'MATH', 'TEMPLATE',
+    ]);
+    let doc;
+    try {
+      doc = new DOMParser().parseFromString(`<div>${String(dirty)}</div>`, 'text/html');
+    } catch {
+      return '';
+    }
+    const container = doc.body.firstElementChild;
+    if (!container) return '';
+
+    function clean(parent) {
+      [...parent.childNodes].forEach(child => {
+        if (child.nodeType === Node.TEXT_NODE) return;
+        if (child.nodeType !== Node.ELEMENT_NODE) {
+          child.remove();
+          return;
+        }
+        const tag = child.tagName.toUpperCase();
+        if (dangerousTags.has(tag)) {
+          child.remove();
+          return;
+        }
+        if (!allowedTags.has(tag)) {
+          clean(child);
+          while (child.firstChild) parent.insertBefore(child.firstChild, child);
+          child.remove();
+          return;
+        }
+        [...child.attributes].forEach(attribute => {
+          const name = attribute.name.toLowerCase();
+          if (tag === 'A' && name === 'href') {
+            const href = attribute.value.trim();
+            const lower = href.toLowerCase();
+            if (!href || lower.startsWith('javascript:') || lower.startsWith('data:') || lower.startsWith('vbscript:')) {
+              child.removeAttribute(attribute.name);
+            }
+            return;
+          }
+          if (tag === 'A' && name === 'title') return;
+          child.removeAttribute(attribute.name);
+        });
+        if (tag === 'A' && child.hasAttribute('href')) {
+          child.setAttribute('target', '_blank');
+          child.setAttribute('rel', 'noopener noreferrer');
+        }
+        clean(child);
+      });
+    }
+
+    clean(container);
+    return container.innerHTML;
+  }
+
+  function updateNotifCounts() {
+    const stats = state.notifications.stats;
+    if (notifCounts.unread) notifCounts.unread.textContent = String(Math.max(0, Number(stats.unread) || 0));
+    if (notifCounts.read) notifCounts.read.textContent = String(Math.max(0, Number(stats.read) || 0));
+  }
+
+  function updateNotifFooter() {
+    const notif = state.notifications;
+    if (notifMore) {
+      notifMore.hidden = notif.loading || !notif.hasNext;
+      notifMore.disabled = notif.loading;
+      notifMore.textContent = notif.loading ? '正在加载…' : '加载更多';
+    }
+    if (notifStatus) {
+      notifStatus.textContent = notif.loading ? '正在加载消息…' : '';
+    }
+  }
+
+  function renderNotifEmpty(text) {
+    if (!notifList) return;
+    notifList.replaceChildren();
+    const empty = document.createElement('div');
+    empty.className = 'profile-empty-state';
+    empty.textContent = text;
+    notifList.append(empty);
+  }
+
+  function renderNotifListLoading() {
+    if (!notifList) return;
+    notifList.replaceChildren();
+    const loading = document.createElement('p');
+    loading.className = 'profile-loading';
+    loading.textContent = '正在加载消息…';
+    notifList.append(loading);
+  }
+
+  function renderNotifListError(message) {
+    if (!notifList) return;
+    notifList.replaceChildren();
+    const wrap = document.createElement('div');
+    wrap.className = 'profile-empty-state';
+    const text = document.createElement('p');
+    text.textContent = message || '消息加载失败，请稍后重试。';
+    const retry = createButton('重新加载', 'button-ghost', () => {
+      void ensureNotificationsLoaded(true);
+    });
+    retry.style.marginTop = '12px';
+    wrap.append(text, retry);
+    notifList.append(wrap);
+  }
+
+  function openNotificationModal(item) {
+    const wrap = document.createElement('div');
+    const meta = document.createElement('div');
+    meta.className = 'profile-notif-detail-meta';
+    const time = document.createElement('time');
+    time.dateTime = item.metadata?.creationTimestamp || '';
+    time.textContent = formatDateTime(item.metadata?.creationTimestamp);
+    meta.append(time);
+
+    const content = document.createElement('div');
+    content.className = 'halo-content profile-notif-content';
+    const html = typeof item.spec?.htmlContent === 'string' ? item.spec.htmlContent : '';
+    const raw = typeof item.spec?.rawContent === 'string' ? item.spec.rawContent : '';
+    if (html.trim()) {
+      content.innerHTML = sanitizeNotificationHtml(html);
+    } else {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = stripHtml(raw) || '暂无消息内容。';
+      content.append(paragraph);
+    }
+    wrap.append(meta, content);
+
+    const deleteButton = createButton('删除', 'button-ghost is-danger', async () => {
+      modal.close();
+      const deleted = await deleteNotification(item);
+      if (!deleted) return;
+    });
+    const closeButton = createButton('关闭', 'button-primary', () => modal.close());
+    const modal = openModal({
+      title: item.spec?.title || '消息详情',
+      content: wrap,
+      footer: [deleteButton, closeButton],
+      wide: true,
+    });
+
+    if (item.spec?.unread) void markNotificationRead(item);
+  }
+
+  function renderNotifList() {
+    if (!notifList) return;
+    const notif = state.notifications;
+    if (!notif.items.length) {
+      renderNotifEmpty(notif.filter === 'unread' ? '暂无未读消息。' : '暂无已读消息。');
+      return;
+    }
+    notifList.replaceChildren();
+    notif.items.forEach(item => {
+      const article = document.createElement('article');
+      article.className = `profile-notif-item${item.spec?.unread ? ' is-unread' : ''}`;
+      article.dataset.notifName = item.metadata?.name || '';
+
+      const mainButton = document.createElement('button');
+      mainButton.type = 'button';
+      mainButton.className = 'profile-notif-main';
+      mainButton.addEventListener('click', () => openNotificationModal(item));
+
+      const dot = document.createElement('span');
+      dot.className = 'profile-notif-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const copy = document.createElement('span');
+      copy.className = 'profile-notif-copy';
+      const titleRow = document.createElement('span');
+      titleRow.className = 'profile-notif-title-row';
+      const title = document.createElement('strong');
+      title.className = 'profile-notif-title';
+      title.textContent = item.spec?.title || '通知';
+      const time = document.createElement('time');
+      time.className = 'profile-notif-time';
+      time.dateTime = item.metadata?.creationTimestamp || '';
+      time.textContent = formatDateTime(item.metadata?.creationTimestamp);
+      titleRow.append(title, time);
+      const preview = document.createElement('span');
+      preview.className = 'profile-notif-preview';
+      preview.textContent = stripHtml(item.spec?.htmlContent || item.spec?.rawContent || '') || '点击查看消息详情';
+      copy.append(titleRow, preview);
+
+      mainButton.append(dot, copy);
+
+      const actions = document.createElement('div');
+      actions.className = 'profile-notif-actions-inline';
+      if (item.spec?.unread) {
+        const readButton = createButton('标为已读', 'button-ghost profile-notif-small-button', event => {
+          event.stopPropagation();
+          void markNotificationRead(item);
+        });
+        actions.append(readButton);
+      }
+      const deleteButton = createButton('删除', 'button-ghost profile-notif-small-button is-danger', event => {
+        event.stopPropagation();
+        void deleteNotification(item);
+      });
+      actions.append(deleteButton);
+
+      article.append(mainButton, actions);
+      notifList.append(article);
+    });
+  }
+
+  async function loadNotifStats() {
+    const notif = state.notifications;
+    try {
+      const stats = await apiRequest(`${notificationBaseUrl()}/-/stats`);
+      if (signal?.aborted) return;
+      notif.stats.unread = Number(stats?.unread ?? stats?.unreadCount ?? notif.stats.unread ?? 0) || 0;
+      notif.stats.read = Number(stats?.read ?? stats?.readCount ?? notif.stats.read ?? 0) || 0;
+      notif.statsLoaded = true;
+      updateNotifCounts();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+
+  async function loadNotifList({ append = false } = {}) {
+    const notif = state.notifications;
+    if (append && notif.loading) return;
+    if (append && !notif.hasNext) return;
+    const filter = notif.filter;
+    const nextPage = append ? notif.page + 1 : 1;
+    const requestId = ++notif.requestId;
+    notif.loading = true;
+    updateNotifFooter();
+    if (!append && !notif.items.length) renderNotifListLoading();
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(nextPage));
+      params.set('size', String(notif.size));
+      params.set('fieldSelector', `spec.unread=${filter === 'unread' ? 'true' : 'false'}`);
+      const data = await apiRequest(`${notificationBaseUrl()}?${params.toString()}`);
+      if (signal?.aborted || notif.filter !== filter || requestId !== notif.requestId) return;
+      const items = Array.isArray(data?.items) ? data.items : [];
+      notif.items = append ? [...notif.items, ...items] : items;
+      notif.page = Number(data?.page ?? nextPage) || nextPage;
+      notif.total = Number(data?.total ?? notif.items.length) || notif.items.length;
+      notif.hasNext = Boolean(data?.hasNext ?? notif.items.length < notif.total);
+      notif.loadedFilter = filter;
+      renderNotifList();
+    } catch (error) {
+      if (error.name === 'AbortError' || notif.filter !== filter || requestId !== notif.requestId) return;
+      if (append) {
+        showToast?.('加载更多消息失败，请稍后重试');
+      } else {
+        notif.items = [];
+        notif.hasNext = false;
+        renderNotifListError(error.message);
+      }
+    } finally {
+      if (requestId === notif.requestId) {
+        notif.loading = false;
+        if (!signal?.aborted && notif.filter === filter) updateNotifFooter();
+      }
+    }
+  }
+
+  async function ensureNotificationsLoaded(force = false) {
+    const notif = state.notifications;
+    if (notif.initialized && !force) return;
+    if (notif.loading) return;
+    notif.initialized = true;
+    if (force) notif.loadedFilter = '';
+    renderNotifListLoading();
+    await Promise.all([loadNotifStats(), loadNotifList()]);
+  }
+
+  async function markNotificationRead(item) {
+    if (!item?.spec?.unread || !item.metadata?.name) return;
+    if (pendingReadMutations.has(item)) return pendingReadMutations.get(item);
+    const task = (async () => {
+      try {
+        const updated = await apiRequest(
+          `${notificationBaseUrl()}/${encodeURIComponent(item.metadata.name)}/mark-as-read`,
+          { method: 'PUT' }
+        );
+        if (signal?.aborted) return;
+        item.spec.unread = false;
+        if (updated?.spec) item.spec = updated.spec;
+        const notif = state.notifications;
+        notif.stats.unread = Math.max(0, (Number(notif.stats.unread) || 0) - 1);
+        notif.stats.read = (Number(notif.stats.read) || 0) + 1;
+        updateNotifCounts();
+        if (notif.filter === 'unread') {
+          notif.items = notif.items.filter(entry => entry.metadata?.name !== item.metadata.name);
+          notif.total = Math.max(0, notif.total - 1);
+        }
+        renderNotifList();
+      } catch (error) {
+        if (error.name !== 'AbortError') showToast?.('标记已读失败，请稍后重试');
+      }
+    })().finally(() => pendingReadMutations.delete(item));
+    pendingReadMutations.set(item, task);
+    return task;
+  }
+
+  async function deleteNotification(item) {
+    if (!item?.metadata?.name) return false;
+    if (pendingReadMutations.has(item)) {
+      try {
+        await pendingReadMutations.get(item);
+      } catch {}
+      if (signal?.aborted) return false;
+    }
+    const confirmed = await confirmDialog({
+      title: '删除消息',
+      message: '删除后无法恢复，确定删除这条消息吗？',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!confirmed || signal?.aborted) return false;
+    try {
+      await apiRequest(`${notificationBaseUrl()}/${encodeURIComponent(item.metadata.name)}`, {
+        method: 'DELETE',
+      });
+      if (signal?.aborted) return false;
+      const wasUnread = Boolean(item.spec?.unread);
+      const notif = state.notifications;
+      notif.items = notif.items.filter(entry => entry.metadata?.name !== item.metadata.name);
+      notif.total = Math.max(0, notif.total - 1);
+      if (wasUnread) notif.stats.unread = Math.max(0, (Number(notif.stats.unread) || 0) - 1);
+      else notif.stats.read = Math.max(0, (Number(notif.stats.read) || 0) - 1);
+      updateNotifCounts();
+      renderNotifList();
+      showToast?.('消息已删除');
+      return true;
+    } catch (error) {
+      if (error.name !== 'AbortError') showToast?.(error.message || '删除消息失败，请稍后重试');
+      return false;
+    }
+  }
+
+  function setNotifFilter(filter) {
+    const notif = state.notifications;
+    if (notif.filter === filter) return;
+    notif.filter = filter === 'read' ? 'read' : 'unread';
+    notif.items = [];
+    notif.page = 1;
+    notif.total = 0;
+    notif.hasNext = false;
+    notif.loadedFilter = '';
+    notifFilterButtons.forEach(button => {
+      const active = button.dataset.profileNotifFilter === notif.filter;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    renderNotifListLoading();
+    void loadNotifList();
+  }
+
+  if (notifFilterButtons.length) {
+    notifFilterButtons.forEach(button => {
+      button.addEventListener('click', () => setNotifFilter(button.dataset.profileNotifFilter || 'unread'));
+    });
+  }
+  if (notifMore) {
+    notifMore.addEventListener('click', () => {
+      void loadNotifList({ append: true });
+    });
+  }
+  if (notifRefresh) {
+    notifRefresh.addEventListener('click', () => {
+      const notif = state.notifications;
+      notif.items = [];
+      notif.page = 1;
+      notif.hasNext = false;
+      notif.loadedFilter = '';
+      void Promise.all([loadNotifStats(), loadNotifList()]);
+    });
+  }
+  if (notifReadAll) {
+    notifReadAll.addEventListener('click', async () => {
+      if (notifReadAll.disabled) return;
+      notifReadAll.disabled = true;
+      const previousText = notifReadAll.textContent;
+      notifReadAll.textContent = '处理中…';
+      try {
+        await apiRequest(`${notificationBaseUrl()}/-/mark-all-as-read`, { method: 'PUT' });
+        if (signal?.aborted) return;
+        const notif = state.notifications;
+        notif.stats.read = (Number(notif.stats.read) || 0) + (Number(notif.stats.unread) || 0);
+        notif.stats.unread = 0;
+        updateNotifCounts();
+        showToast?.('已全部标为已读');
+        notif.items = [];
+        notif.page = 1;
+        notif.hasNext = false;
+        await Promise.all([loadNotifStats(), loadNotifList()]);
+      } catch (error) {
+        if (error.name !== 'AbortError') showToast?.(error.message || '操作失败，请稍后重试');
+      } finally {
+        if (!signal?.aborted) {
+          notifReadAll.disabled = false;
+          notifReadAll.textContent = previousText || '全部已读';
+        }
+      }
+    });
+  }
+
+  // Bind tab switching after all elements are wired.
+  root.addEventListener('click', event => {
+    const link = event.target.closest('[data-profile-tab-link]');
+    if (!link || !root.contains(link)) return;
+    const tab = link.dataset.profileTabLink || 'home';
+    if (!PROFILE_TABS.includes(tab)) return;
+    event.preventDefault();
+    if (state.activeTab === tab) {
+      updateTabUrl(tab);
+      return;
+    }
+    setActiveTab(tab);
+  });
+
+  root.querySelectorAll('[data-profile-self-only]').forEach(element => {
+    element.hidden = false;
+  });
+  root.dataset.profileSelf = 'true';
+  applyUserDetail();
+  syncAccountForm(true);
+  updateNotifCounts();
+  updateNotifFooter();
+  setActiveTab(tabFromLocation(), { updateUrl: true });
+}
