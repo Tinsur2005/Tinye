@@ -26,6 +26,7 @@ let loaderVisit = null;
 let loaderUsesNativeTransition = false;
 let lazyImageObserver = null;
 let commentEnhancementCleanup = null;
+let userModuleRequest = null;
 const LAZY_ROOT_MARGIN = 320;
 const LAZY_MIN_EDGE = 44;
 
@@ -318,7 +319,7 @@ function initializeNavMorph() {
   });
   sideRight.append(rightLinks);
   const actions = document.createElement('div'); actions.className = 'morph-actions';
-  navbar.querySelectorAll('.nav-actions .search-toggle,.nav-actions .theme-toggle,.nav-actions .menu-toggle').forEach(button => {
+  navbar.querySelectorAll('.nav-actions .search-toggle,.nav-actions .theme-toggle,.nav-actions .nav-user,.nav-actions .menu-toggle').forEach(button => {
     const clone = button.cloneNode(true); clone.removeAttribute('id'); actions.append(clone);
   });
   sideRight.append(actions); capsule.append(sideRight);
@@ -1150,12 +1151,50 @@ function initializeLatestCommentPreviews() {
   });
 }
 
+function initializeUserModule() {
+  if (userModuleRequest || !document.querySelector('[data-user-link]')) return;
+  userModuleRequest = fetch('/apis/uc.api.halo.run/v1alpha1/users/-', {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+  }).then(response => response.ok ? response.json() : null).then(data => {
+    const profile = data?.user ?? data;
+    const username = profile?.metadata?.name ?? profile?.name ?? '';
+    if (!profile || !username || username === 'anonymousUser') return;
+    const avatar = String(profile.spec?.avatar ?? profile.avatar ?? '').trim();
+    const displayName = String(profile.spec?.displayName ?? profile.displayName ?? username).trim() || username;
+    const roles = Array.isArray(data?.roles) ? data.roles : [];
+    const canAccessConsole = roles.some(role => {
+      const metadata = role?.metadata || {};
+      const name = metadata.name || '';
+      if (name === 'super-role') return true;
+      const annotations = metadata.annotations || {};
+      const disallow = String(annotations['rbac.authorization.halo.run/disallow-access-console'] || '').trim().toLowerCase() === 'true';
+      return Boolean(name) && !disallow && !['guest', 'anonymous', 'authenticated'].includes(name);
+    });
+    document.querySelectorAll('[data-user-console]').forEach(item => { item.hidden = !canAccessConsole; });
+    document.querySelectorAll('[data-user-link]').forEach(link => {
+      const label = `${displayName} · 个人中心`;
+      link.setAttribute('aria-label', `${displayName}的个人中心`);
+      link.title = label;
+      const host = link.querySelector('[data-user-avatar]');
+      if (!avatar || !host || host.querySelector('img')) return;
+      const img = document.createElement('img');
+      img.src = avatar;
+      img.alt = '';
+      img.decoding = 'async';
+      img.addEventListener('error', () => img.remove(), { once: true });
+      host.append(img);
+    });
+  }).catch(() => {});
+}
+
 function initializePage(isNavigation = false) {
   pageAbort?.abort(); pageAbort = new AbortController();
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
   initializeHeroTypewriter(pageAbort.signal);
   repairProjectTables();
   initializeLatestCommentPreviews();
+  initializeUserModule();
   enhanceArticle(pageAbort.signal);
   initializeGithubCalendar(pageAbort.signal);
   initializeApplicationForm();
@@ -1396,13 +1435,22 @@ function isDirectResourceUrl(url) {
   }
 }
 
+function isGatewayPageUrl(url) {
+  try {
+    const path = new URL(url, location.href).pathname;
+    return /^\/(?:login|logout|signup|register|setup|uc|console|password-reset|complete-profile|challenges|oauth2)(?:\/|$)/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
 function initializeSwup() {
   if (body.dataset.swupEnabled !== 'true') return;
   swup = new Swup({
     containers: ['#swup'],
     native: supportsViewTransition && !reducedMotion.matches,
     animationSelector: false,
-    ignoreVisit: url => isDirectResourceUrl(url),
+    ignoreVisit: url => isDirectResourceUrl(url) || isGatewayPageUrl(url),
     plugins: [new SwupHeadPlugin({ persistAssets: true, awaitAssets: true })],
   });
   window.tinyeSwup = swup;
