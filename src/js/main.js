@@ -1193,12 +1193,12 @@ function updateUserModuleUI(data) {
     return Boolean(name) && !disallow && !['guest', 'anonymous', 'authenticated'].includes(name);
   });
   document.querySelectorAll('[data-user-console]').forEach(item => { item.hidden = !canAccessConsole; });
-  document.querySelectorAll('[data-user-center], [data-user-link]').forEach(link => {
+  document.querySelectorAll('a[data-user-center], a[data-user-link]').forEach(link => {
     if (link.getAttribute('href') !== profilePath) link.setAttribute('href', profilePath);
   });
   document.querySelectorAll('[data-user-link]').forEach(link => {
-    const label = `${displayName} · 个人主页`;
-    link.setAttribute('aria-label', `${displayName}的个人主页`);
+    const label = `${displayName} · 账户菜单`;
+    link.setAttribute('aria-label', `${displayName}的账户菜单`);
     link.title = label;
     const host = link.querySelector('[data-user-avatar]');
     if (!host) return;

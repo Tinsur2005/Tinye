@@ -53,7 +53,6 @@
           <p th:if="${posts.total > 0}" th:text="|${author.spec.displayName} 已发布 ${posts.total} 篇文章|">已发布文章</p>
           <p th:if="${posts.total == 0}">还没有发布过文章。</p>
         </div>
-        <span class="page-summary" th:text="|${posts.total} 篇文章|"></span>
       </div>
       <div class="post-list-wrap" data-post-list-wrap>
         <div class="post-list" data-post-list>
