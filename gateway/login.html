@@ -46,5 +46,34 @@
         </div>
       </main>
     </div>
+
+    <script>
+      (() => {
+        const embedded =
+          new URLSearchParams(location.search).get('embed') === '1' || window.self !== window.top;
+        if (!embedded) return;
+
+        const isThirdPartyLogin = form => {
+          if (!form) return false;
+          if (form.classList.contains('social-auth-provider-form')) return true;
+          const action = form.getAttribute('action') || '';
+          return /\/login\/social\/|\/oauth2?\//i.test(action);
+        };
+
+        const redirectToTop = form => {
+          if (isThirdPartyLogin(form)) form.setAttribute('target', '_top');
+        };
+
+        document.querySelectorAll('form.social-auth-provider-form, form[action]').forEach(redirectToTop);
+        document.addEventListener(
+          'submit',
+          event => {
+            const form = event.target?.closest?.('form') || event.target;
+            redirectToTop(form);
+          },
+          true
+        );
+      })();
+    </script>
   </th:block>
 </html>
