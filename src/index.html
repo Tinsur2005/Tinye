@@ -19,8 +19,14 @@
         <div class="empty-state" data-post-empty hidden style="margin-top:28px">当前页没有匹配的文章。</div>
         <div class="empty-state" th:if="${#lists.isEmpty(posts.items)}">还没有发布文章，先去 Halo 后台写一篇吧。</div>
       </div>
-      <a class="button load-more" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" data-load-more data-no-swup th:attr="data-next-url=${posts.nextUrl}" th:text="#{theme.loadMore}">加载更多文章</a><div class="load-status" data-load-status aria-live="polite"></div>
-      <nav class="pagination" th:if="${posts.hasPrevious()}" aria-label="文章分页"><a th:href="@{${posts.prevUrl}}" rel="prev">上一页</a><span th:text="|第 ${posts.page} 页 / 共 ${posts.totalPages} 页|"></span></nav>
+      <th:block th:with="postListMode=${#strings.isEmpty(theme.config.navigation.post_list_mode) ? 'load_more' : theme.config.navigation.post_list_mode}">
+        <th:block th:if="${postListMode != 'pagination'}">
+          <a class="button load-more" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" data-load-more data-no-swup th:attr="data-next-url=${posts.nextUrl}" th:text="#{theme.loadMore}">加载更多文章</a><div class="load-status" data-load-status aria-live="polite"></div>
+        </th:block>
+        <th:block th:if="${postListMode == 'pagination'}">
+          <include src="pagination.html" />
+        </th:block>
+      </th:block>
     </section>
     <include src="sidebar.html" />
   </div>

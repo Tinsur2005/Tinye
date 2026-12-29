@@ -263,6 +263,14 @@ spec:
           name: enable_preload
           label: 悬停预取站内页面
           value: true
+        - $formkit: select
+          name: post_list_mode
+          label: 文章列表加载方式
+          help: 流式加载会在列表底部显示“加载更多文章”按钮，点击后继续追加；传统分页显示上一页 / 下一页并切换页面。对首页、分类页、标签页和个人主页文章列表生效。
+          value: load_more
+          options:
+            - { label: 流式加载（加载更多按钮）, value: load_more }
+            - { label: 传统分页, value: pagination }
 
     - group: hero
       label: 首页个人介绍

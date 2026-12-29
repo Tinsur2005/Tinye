@@ -60,9 +60,15 @@
         </div>
         <div class="empty-state" th:if="${#lists.isEmpty(posts.items)}">暂无公开文章。</div>
       </div>
-      <a class="button load-more" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" data-load-more data-no-swup th:attr="data-next-url=${posts.nextUrl}">加载更多文章</a>
-      <div class="load-status" data-load-status></div>
-      <include src="pagination.html" />
+      <th:block th:with="postListMode=${#strings.isEmpty(theme.config.navigation.post_list_mode) ? 'load_more' : theme.config.navigation.post_list_mode}">
+        <th:block th:if="${postListMode != 'pagination'}">
+          <a class="button load-more" th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" data-load-more data-no-swup th:attr="data-next-url=${posts.nextUrl}">加载更多文章</a>
+          <div class="load-status" data-load-status></div>
+        </th:block>
+        <th:block th:if="${postListMode == 'pagination'}">
+          <include src="pagination.html" />
+        </th:block>
+      </th:block>
     </section>
 
     <section class="profile-panel" data-profile-panel="account" hidden sec:authorize="isAuthenticated()">
