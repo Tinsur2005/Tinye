@@ -94,14 +94,58 @@ spec:
                     rel: "noopener noreferrer"
                     style: "color: #0284c7; text-decoration: underline; text-underline-offset: 2px;"
                   children: "点击此处"
-        - $formkit: color
-          name: accent
-          label: 浅色主色
-          value: "#526f9e"
-        - $formkit: color
-          name: dark_accent
-          label: 深色主色
-          value: "#9db9e8"
+        - $formkit: select
+          id: color_scheme
+          name: color_scheme
+          label: 主题配色方案
+          value: default
+          help: 切换后会载入对应方案的默认颜色，下方颜色也可以在当前方案下单独调整；仅默认方案页面背景带渐变。
+          options:
+            - { label: 经典蓝灰（默认渐变）, value: default }
+            - { label: 海盐青蓝, value: ocean }
+            - { label: 松柏青绿, value: forest }
+            - { label: 暖霞杏橙, value: sunset }
+            - { label: 雾霭紫罗兰, value: lavender }
+        - { $formkit: color, key: default-accent, if: "$get(color_scheme).value === 'default'", name: accent, label: 浅色主色, value: "#526f9e" }
+        - { $formkit: color, key: default-dark-accent, if: "$get(color_scheme).value === 'default'", name: dark_accent, label: 深色主色, value: "#9db9e8" }
+        - { $formkit: color, key: default-page-bg, if: "$get(color_scheme).value === 'default'", name: page_bg, label: 浅色页面背景, format: hex8, value: "#f7f9fcff" }
+        - { $formkit: color, key: default-footer-bg, if: "$get(color_scheme).value === 'default'", name: footer_bg, label: 浅色页脚背景, format: hex8, value: "#c6d6f080" }
+        - { $formkit: color, key: default-article-hero-bg, if: "$get(color_scheme).value === 'default'", name: article_hero_bg, label: 浅色文章开头背景, format: hex8, value: "#c6d6f080" }
+        - { $formkit: color, key: default-dark-page-bg, if: "$get(color_scheme).value === 'default'", name: dark_page_bg, label: 深色页面背景, format: hex8, value: "#111620ff" }
+        - { $formkit: color, key: default-dark-footer-bg, if: "$get(color_scheme).value === 'default'", name: dark_footer_bg, label: 深色页脚背景, format: hex8, value: "#03070e73" }
+        - { $formkit: color, key: default-dark-article-hero-bg, if: "$get(color_scheme).value === 'default'", name: dark_article_hero_bg, label: 深色文章开头背景, format: hex8, value: "#03070e73" }
+        - { $formkit: color, key: ocean-accent, if: "$get(color_scheme).value === 'ocean'", name: ocean_accent, label: 浅色主色, value: "#1f7a8c" }
+        - { $formkit: color, key: ocean-dark-accent, if: "$get(color_scheme).value === 'ocean'", name: ocean_dark_accent, label: 深色主色, value: "#7fc8d6" }
+        - { $formkit: color, key: ocean-page-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_page_bg, label: 浅色页面背景, format: hex8, value: "#f3f9fbff" }
+        - { $formkit: color, key: ocean-footer-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_footer_bg, label: 浅色页脚背景, format: hex8, value: "#cfe7ec8c" }
+        - { $formkit: color, key: ocean-article-hero-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_article_hero_bg, label: 浅色文章开头背景, format: hex8, value: "#bee0e88c" }
+        - { $formkit: color, key: ocean-dark-page-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_dark_page_bg, label: 深色页面背景, format: hex8, value: "#0d171bff" }
+        - { $formkit: color, key: ocean-dark-footer-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_dark_footer_bg, label: 深色页脚背景, format: hex8, value: "#091a21c7" }
+        - { $formkit: color, key: ocean-dark-article-hero-bg, if: "$get(color_scheme).value === 'ocean'", name: ocean_dark_article_hero_bg, label: 深色文章开头背景, format: hex8, value: "#0412188c" }
+        - { $formkit: color, key: forest-accent, if: "$get(color_scheme).value === 'forest'", name: forest_accent, label: 浅色主色, value: "#3f7350" }
+        - { $formkit: color, key: forest-dark-accent, if: "$get(color_scheme).value === 'forest'", name: forest_dark_accent, label: 深色主色, value: "#83c292" }
+        - { $formkit: color, key: forest-page-bg, if: "$get(color_scheme).value === 'forest'", name: forest_page_bg, label: 浅色页面背景, format: hex8, value: "#f5f8f4ff" }
+        - { $formkit: color, key: forest-footer-bg, if: "$get(color_scheme).value === 'forest'", name: forest_footer_bg, label: 浅色页脚背景, format: hex8, value: "#d8e7d48c" }
+        - { $formkit: color, key: forest-article-hero-bg, if: "$get(color_scheme).value === 'forest'", name: forest_article_hero_bg, label: 浅色文章开头背景, format: hex8, value: "#cbdfc68c" }
+        - { $formkit: color, key: forest-dark-page-bg, if: "$get(color_scheme).value === 'forest'", name: forest_dark_page_bg, label: 深色页面背景, format: hex8, value: "#0f1711ff" }
+        - { $formkit: color, key: forest-dark-footer-bg, if: "$get(color_scheme).value === 'forest'", name: forest_dark_footer_bg, label: 深色页脚背景, format: hex8, value: "#0a180fc7" }
+        - { $formkit: color, key: forest-dark-article-hero-bg, if: "$get(color_scheme).value === 'forest'", name: forest_dark_article_hero_bg, label: 深色文章开头背景, format: hex8, value: "#040e0885" }
+        - { $formkit: color, key: sunset-accent, if: "$get(color_scheme).value === 'sunset'", name: sunset_accent, label: 浅色主色, value: "#a85732" }
+        - { $formkit: color, key: sunset-dark-accent, if: "$get(color_scheme).value === 'sunset'", name: sunset_dark_accent, label: 深色主色, value: "#e6a07a" }
+        - { $formkit: color, key: sunset-page-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_page_bg, label: 浅色页面背景, format: hex8, value: "#fcf8f3ff" }
+        - { $formkit: color, key: sunset-footer-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_footer_bg, label: 浅色页脚背景, format: hex8, value: "#f7e2cf8c" }
+        - { $formkit: color, key: sunset-article-hero-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_article_hero_bg, label: 浅色文章开头背景, format: hex8, value: "#f2d7c28c" }
+        - { $formkit: color, key: sunset-dark-page-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_dark_page_bg, label: 深色页面背景, format: hex8, value: "#1a1210ff" }
+        - { $formkit: color, key: sunset-dark-footer-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_dark_footer_bg, label: 深色页脚背景, format: hex8, value: "#20120dc7" }
+        - { $formkit: color, key: sunset-dark-article-hero-bg, if: "$get(color_scheme).value === 'sunset'", name: sunset_dark_article_hero_bg, label: 深色文章开头背景, format: hex8, value: "#180a0685" }
+        - { $formkit: color, key: lavender-accent, if: "$get(color_scheme).value === 'lavender'", name: lavender_accent, label: 浅色主色, value: "#7264a8" }
+        - { $formkit: color, key: lavender-dark-accent, if: "$get(color_scheme).value === 'lavender'", name: lavender_dark_accent, label: 深色主色, value: "#b4a1e6" }
+        - { $formkit: color, key: lavender-page-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_page_bg, label: 浅色页面背景, format: hex8, value: "#f8f7fcff" }
+        - { $formkit: color, key: lavender-footer-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_footer_bg, label: 浅色页脚背景, format: hex8, value: "#e5dff48c" }
+        - { $formkit: color, key: lavender-article-hero-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_article_hero_bg, label: 浅色文章开头背景, format: hex8, value: "#dcd5f08c" }
+        - { $formkit: color, key: lavender-dark-page-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_dark_page_bg, label: 深色页面背景, format: hex8, value: "#12101bff" }
+        - { $formkit: color, key: lavender-dark-footer-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_dark_footer_bg, label: 深色页脚背景, format: hex8, value: "#120d1fc7" }
+        - { $formkit: color, key: lavender-dark-article-hero-bg, if: "$get(color_scheme).value === 'lavender'", name: lavender_dark_article_hero_bg, label: 深色文章开头背景, format: hex8, value: "#0a061685" }
         - $formkit: number
           name: radius
           label: 卡片圆角（px）

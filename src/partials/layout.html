@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.toLanguageTag()}" {{layout_fragment}} class="color-scheme-auto" data-color-scheme="auto" data-theme="light">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:lang="${#locale.toLanguageTag()}" th:attr="data-palette=${theme.config.appearance.color_scheme}" {{layout_fragment}} class="color-scheme-auto" data-color-scheme="auto" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,9 +18,96 @@
     })();
   </script>
   <style th:inline="text">
-    html:root{--accent:[[${theme.config.appearance.accent}]];--accent-hover:color-mix(in srgb,var(--accent) 82%,#0b1220);--accent-soft:color-mix(in srgb,var(--accent) 14%,#f7f9fc);--article-hero-accent:color-mix(in srgb,var(--accent) 86%,#0b1220);--code-green:[[${theme.config.appearance.accent}]];--radius:[[${theme.config.appearance.radius}]]px}
-    html[data-theme="dark"]:root{--accent:[[${theme.config.appearance.dark_accent}]];--accent-hover:color-mix(in srgb,var(--accent) 78%,#ffffff);--accent-soft:color-mix(in srgb,var(--accent) 12%,#181f2c);--article-hero-accent:color-mix(in srgb,var(--accent) 88%,#ffffff);--code-green:[[${theme.config.appearance.dark_accent}]]}
+    html:root{--radius:[[${theme.config.appearance.radius}]]px}
   </style>
+  <script th:inline="javascript">
+    (() => {
+      const appearance = {
+        color_scheme: /*[[${theme.config.appearance.color_scheme}]]*/ 'default',
+        accent: /*[[${theme.config.appearance.accent}]]*/ '',
+        dark_accent: /*[[${theme.config.appearance.dark_accent}]]*/ '',
+        page_bg: /*[[${theme.config.appearance.page_bg}]]*/ '',
+        footer_bg: /*[[${theme.config.appearance.footer_bg}]]*/ '',
+        article_hero_bg: /*[[${theme.config.appearance.article_hero_bg}]]*/ '',
+        dark_page_bg: /*[[${theme.config.appearance.dark_page_bg}]]*/ '',
+        dark_footer_bg: /*[[${theme.config.appearance.dark_footer_bg}]]*/ '',
+        dark_article_hero_bg: /*[[${theme.config.appearance.dark_article_hero_bg}]]*/ '',
+        ocean_accent: /*[[${theme.config.appearance.ocean_accent}]]*/ '',
+        ocean_dark_accent: /*[[${theme.config.appearance.ocean_dark_accent}]]*/ '',
+        ocean_page_bg: /*[[${theme.config.appearance.ocean_page_bg}]]*/ '',
+        ocean_footer_bg: /*[[${theme.config.appearance.ocean_footer_bg}]]*/ '',
+        ocean_article_hero_bg: /*[[${theme.config.appearance.ocean_article_hero_bg}]]*/ '',
+        ocean_dark_page_bg: /*[[${theme.config.appearance.ocean_dark_page_bg}]]*/ '',
+        ocean_dark_footer_bg: /*[[${theme.config.appearance.ocean_dark_footer_bg}]]*/ '',
+        ocean_dark_article_hero_bg: /*[[${theme.config.appearance.ocean_dark_article_hero_bg}]]*/ '',
+        forest_accent: /*[[${theme.config.appearance.forest_accent}]]*/ '',
+        forest_dark_accent: /*[[${theme.config.appearance.forest_dark_accent}]]*/ '',
+        forest_page_bg: /*[[${theme.config.appearance.forest_page_bg}]]*/ '',
+        forest_footer_bg: /*[[${theme.config.appearance.forest_footer_bg}]]*/ '',
+        forest_article_hero_bg: /*[[${theme.config.appearance.forest_article_hero_bg}]]*/ '',
+        forest_dark_page_bg: /*[[${theme.config.appearance.forest_dark_page_bg}]]*/ '',
+        forest_dark_footer_bg: /*[[${theme.config.appearance.forest_dark_footer_bg}]]*/ '',
+        forest_dark_article_hero_bg: /*[[${theme.config.appearance.forest_dark_article_hero_bg}]]*/ '',
+        sunset_accent: /*[[${theme.config.appearance.sunset_accent}]]*/ '',
+        sunset_dark_accent: /*[[${theme.config.appearance.sunset_dark_accent}]]*/ '',
+        sunset_page_bg: /*[[${theme.config.appearance.sunset_page_bg}]]*/ '',
+        sunset_footer_bg: /*[[${theme.config.appearance.sunset_footer_bg}]]*/ '',
+        sunset_article_hero_bg: /*[[${theme.config.appearance.sunset_article_hero_bg}]]*/ '',
+        sunset_dark_page_bg: /*[[${theme.config.appearance.sunset_dark_page_bg}]]*/ '',
+        sunset_dark_footer_bg: /*[[${theme.config.appearance.sunset_dark_footer_bg}]]*/ '',
+        sunset_dark_article_hero_bg: /*[[${theme.config.appearance.sunset_dark_article_hero_bg}]]*/ '',
+        lavender_accent: /*[[${theme.config.appearance.lavender_accent}]]*/ '',
+        lavender_dark_accent: /*[[${theme.config.appearance.lavender_dark_accent}]]*/ '',
+        lavender_page_bg: /*[[${theme.config.appearance.lavender_page_bg}]]*/ '',
+        lavender_footer_bg: /*[[${theme.config.appearance.lavender_footer_bg}]]*/ '',
+        lavender_article_hero_bg: /*[[${theme.config.appearance.lavender_article_hero_bg}]]*/ '',
+        lavender_dark_page_bg: /*[[${theme.config.appearance.lavender_dark_page_bg}]]*/ '',
+        lavender_dark_footer_bg: /*[[${theme.config.appearance.lavender_dark_footer_bg}]]*/ '',
+        lavender_dark_article_hero_bg: /*[[${theme.config.appearance.lavender_dark_article_hero_bg}]]*/ ''
+      };
+      const schemes = ['default', 'ocean', 'forest', 'sunset', 'lavender'];
+      const scheme = schemes.includes(appearance.color_scheme) ? appearance.color_scheme : 'default';
+      document.documentElement.dataset.palette = scheme;
+      const field = (name) => {
+        const key = scheme === 'default' ? name : `${scheme}_${name}`;
+        const value = appearance[key];
+        const trimmed = typeof value === 'string' ? value.trim() : '';
+        return /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(trimmed) ? trimmed : '';
+      };
+      const light = [];
+      const dark = [];
+      const accent = field('accent');
+      if (accent) {
+        light.push(`--accent:${accent}`, '--accent-hover:color-mix(in srgb,var(--accent) 82%,#0b1220)', '--accent-soft:color-mix(in srgb,var(--accent) 14%,var(--page))', '--article-hero-accent:color-mix(in srgb,var(--accent) 86%,#0b1220)', `--code-green:${accent}`);
+      }
+      const pageBg = field('page_bg');
+      if (pageBg) light.push(`--page:${pageBg}`);
+      const footerBg = field('footer_bg');
+      if (footerBg) light.push(`--footer-bg:${footerBg}`);
+      const heroBg = field('article_hero_bg');
+      if (heroBg) light.push(`--article-hero-bg:${heroBg}`);
+      const darkAccent = field('dark_accent');
+      if (darkAccent) {
+        dark.push(`--accent:${darkAccent}`, '--accent-hover:color-mix(in srgb,var(--accent) 78%,#ffffff)', '--accent-soft:color-mix(in srgb,var(--accent) 12%,var(--surface))', '--article-hero-accent:color-mix(in srgb,var(--accent) 88%,#ffffff)', `--code-green:${darkAccent}`);
+      }
+      const darkPageBg = field('dark_page_bg');
+      if (darkPageBg) dark.push(`--page:${darkPageBg}`);
+      const darkFooterBg = field('dark_footer_bg');
+      if (darkFooterBg) dark.push(`--footer-bg:${darkFooterBg}`);
+      const darkHeroBg = field('dark_article_hero_bg');
+      if (darkHeroBg) dark.push(`--article-hero-bg:${darkHeroBg}`);
+      const css = [
+        light.length ? `html[data-palette][data-theme="light"][data-color-scheme]:root{${light.join(';')}}` : '',
+        dark.length ? `html[data-palette][data-theme="dark"][data-color-scheme]:root{${dark.join(';')}}` : ''
+      ].filter(Boolean).join('\n');
+      if (css) {
+        const style = document.createElement('style');
+        style.id = 'tinye-appearance-overrides';
+        style.textContent = css;
+        document.head.appendChild(style);
+      }
+    })();
+  </script>
   <style th:if="${!#strings.isEmpty(theme.config.appearance.custom_css)}" th:utext="${theme.config.appearance.custom_css}"></style>
   <script type="module" src="/js/main.js"></script>
 </head>
