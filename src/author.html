@@ -6,7 +6,7 @@
     <meta property="og:description" th:content="${author.spec.bio}" th:if="${theme.config.seo.enable_og && !#strings.isEmpty(author.spec.bio)}" />
   </template>
 
-  <main class="profile-page container" id="main-content" data-profile-page th:attr="data-profile-username=${author.metadata.name}">
+  <main class="profile-page container" id="main-content" data-profile-page th:attr="data-profile-username=${author.metadata.name},data-profile-display-name=${author.spec.displayName},data-profile-comments-public=${(author.metadata.annotations == null or author.metadata.annotations['tinye.comments.public'] == null or author.metadata.annotations['tinye.comments.public'] != 'false') ? 'true' : 'false'}">
     <section class="profile-hero" aria-label="用户资料">
       <div class="profile-hero-main">
         <div class="profile-avatar">
@@ -37,12 +37,14 @@
       </div>
     </section>
 
-    <div class="profile-tabs-wrap" data-profile-self-only hidden sec:authorize="isAuthenticated()">
-      <nav class="profile-tabs" aria-label="个人中心导航">
+    <div class="profile-tabs-wrap">
+      <nav class="profile-tabs" aria-label="个人主页导航">
         <a class="profile-tab" href="?tab=home" data-profile-tab-link="home" data-no-swup aria-current="page">主页</a>
-        <a class="profile-tab" href="?tab=account" data-profile-tab-link="account" data-no-swup>资料设置</a>
-        <a class="profile-tab" href="?tab=security" data-profile-tab-link="security" data-no-swup>账号与安全</a>
-        <a class="profile-tab" href="?tab=notifications" data-profile-tab-link="notifications" data-no-swup>消息</a>
+        <a class="profile-tab" href="?tab=comments" data-profile-tab-link="comments" data-profile-comments-tab data-no-swup hidden>评论</a>
+        <a class="profile-tab" href="?tab=account" data-profile-tab-link="account" data-profile-self-only data-no-swup hidden sec:authorize="isAuthenticated()">资料设置</a>
+        <a class="profile-tab" href="?tab=security" data-profile-tab-link="security" data-profile-self-only data-no-swup hidden sec:authorize="isAuthenticated()">账号与安全</a>
+        <a class="profile-tab" href="?tab=notifications" data-profile-tab-link="notifications" data-profile-self-only data-no-swup hidden sec:authorize="isAuthenticated()">消息</a>
+        <a class="profile-tab" href="?tab=privacy" data-profile-tab-link="privacy" data-profile-self-only data-no-swup hidden sec:authorize="isAuthenticated()">隐私设置</a>
       </nav>
     </div>
 
@@ -71,7 +73,31 @@
       </th:block>
     </section>
 
-    <section class="profile-panel" data-profile-panel="account" hidden sec:authorize="isAuthenticated()">
+    <section class="profile-panel" data-profile-panel="comments" id="profile-comments" hidden>
+      <div class="profile-card profile-comments-card">
+        <div class="profile-card-head profile-card-head-row">
+          <div>
+            <h2>评论</h2>
+            <p data-profile-comments-desc>查看该用户发表的评论。</p>
+          </div>
+          <div class="profile-notif-actions" data-profile-self-only hidden sec:authorize="isAuthenticated()">
+            <button class="button button-ghost" type="button" data-profile-comments-refresh>刷新</button>
+          </div>
+        </div>
+        <div class="profile-comment-list" data-profile-comment-list></div>
+        <div class="profile-notif-footer">
+          <button class="button button-ghost" type="button" data-profile-comments-more hidden>加载更多</button>
+          <span class="profile-loading" data-profile-comments-status role="status"></span>
+        </div>
+        <div class="profile-comment-snapshot" hidden data-profile-comment-snapshot th:if="${haloCommentEnabled}" th:with="profileCommentSnapshot=${commentFinder.list({ page: 1, size: 100, sort: {'spec.creationTime,desc'} })}">
+          <th:block th:if="${profileCommentSnapshot != null}">
+            <article th:each="comment : ${profileCommentSnapshot.items}" data-profile-comment-item th:attr="data-comment-hash=${comment.spec.owner != null and comment.spec.owner.annotations != null ? comment.spec.owner.annotations['email-hash'] : ''},data-comment-author=${comment.owner != null ? comment.owner.displayName : ''},data-comment-content=${comment.spec.raw != null ? comment.spec.raw : ''},data-comment-time=${comment.spec.creationTime != null ? #temporals.formatISO(comment.spec.creationTime) : ''},data-comment-url=${comment.permalink != null ? comment.permalink : ''},data-comment-approved=${(comment.spec.approved == null or comment.spec.approved) ? 'true' : 'false'},data-comment-hidden=${comment.spec.hidden == true ? 'true' : 'false'}"></article>
+          </th:block>
+        </div>
+      </div>
+    </section>
+
+    <section class="profile-panel" data-profile-panel="account" data-profile-self-only hidden sec:authorize="isAuthenticated()">
       <div class="profile-card">
         <div class="profile-card-head">
           <h2>基本资料</h2>
@@ -153,7 +179,7 @@
       </div>
     </section>
 
-    <section class="profile-panel" data-profile-panel="security" hidden sec:authorize="isAuthenticated()">
+    <section class="profile-panel" data-profile-panel="security" data-profile-self-only hidden sec:authorize="isAuthenticated()">
       <div class="profile-card">
         <div class="profile-card-head">
           <h2>登录密码</h2>
@@ -194,7 +220,7 @@
       </div>
     </section>
 
-    <section class="profile-panel" data-profile-panel="notifications" hidden sec:authorize="isAuthenticated()">
+    <section class="profile-panel" data-profile-panel="notifications" data-profile-self-only hidden sec:authorize="isAuthenticated()">
       <div class="profile-card profile-notifications-card">
         <div class="profile-card-head profile-card-head-row">
           <div>
@@ -215,6 +241,26 @@
           <button class="button button-ghost" type="button" data-profile-notif-more hidden>加载更多</button>
           <span class="profile-loading" data-profile-notif-status role="status"></span>
         </div>
+      </div>
+    </section>
+
+    <section class="profile-panel" data-profile-panel="privacy" data-profile-self-only hidden sec:authorize="isAuthenticated()">
+      <div class="profile-card">
+        <div class="profile-card-head">
+          <h2>隐私设置</h2>
+          <p>控制你的个人主页对外展示的内容。</p>
+        </div>
+        <div class="profile-privacy-row">
+          <div class="profile-privacy-copy">
+            <strong>在个人主页展示评论页面</strong>
+            <p>开启后，访客可以在你的个人主页查看“评论”页面；关闭后该页面仅你自己可见。</p>
+          </div>
+          <label class="profile-switch" title="在个人主页展示评论页面">
+            <input type="checkbox" data-profile-privacy-comments aria-label="在个人主页展示评论页面" />
+            <span aria-hidden="true"></span>
+          </label>
+        </div>
+        <p class="profile-form-message" data-profile-privacy-message role="status"></p>
       </div>
     </section>
   </main>

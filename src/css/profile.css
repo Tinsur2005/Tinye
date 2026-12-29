@@ -779,6 +779,201 @@ html[data-theme="dark"] .profile-notif-small-button.is-danger:hover {
   text-underline-offset: 4px;
 }
 
+.profile-comments-card {
+  padding-bottom: 20px;
+}
+
+.profile-comment-list {
+  display: grid;
+}
+
+.profile-comment-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-comment-item:first-child {
+  padding-top: 2px;
+}
+
+.profile-comment-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.profile-comment-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.profile-comment-subject {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.profile-comment-subject:hover {
+  color: var(--accent);
+}
+
+.profile-comment-time {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font: 12px var(--font-code);
+  white-space: nowrap;
+}
+
+.profile-comment-content {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.profile-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-comment-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.profile-comment-badge.is-pending {
+  background: color-mix(in srgb, #c98a2e 16%, var(--surface-soft));
+  color: #9b6617;
+}
+
+.profile-comment-badge.is-hidden {
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .profile-comment-badge.is-pending {
+  color: #f0c47b;
+}
+
+.profile-comment-link {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.profile-comment-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.profile-privacy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.profile-privacy-copy {
+  min-width: 0;
+}
+
+.profile-privacy-copy strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.profile-privacy-copy p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+}
+
+.profile-switch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.profile-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.profile-switch span {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.2s ease;
+}
+
+.profile-switch span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.profile-switch input:checked + span {
+  background: var(--accent);
+}
+
+.profile-switch input:checked + span::after {
+  transform: translateX(18px);
+}
+
+.profile-switch input:focus-visible + span {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.profile-switch input:disabled + span {
+  opacity: 0.55;
+}
+
+.profile-privacy-row + .profile-form-message {
+  margin-top: 12px;
+  min-height: 1.6em;
+}
+
 html.profile-modal-open {
   overflow: hidden;
 }
@@ -1009,6 +1204,16 @@ html.profile-modal-open {
 
   .profile-tab {
     padding-inline: 12px;
+  }
+
+  .profile-comment-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .profile-privacy-row {
+    align-items: flex-start;
   }
 
   .profile-modal {
