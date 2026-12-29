@@ -176,6 +176,49 @@ function toggleTheme() {
   updateThemeButtons();
 }
 
+let navIndicatorReady = false;
+let navIndicatorPending = false;
+
+function refreshNavIndicator(animate = navIndicatorReady) {
+  document.querySelectorAll('.navbar .nav-links').forEach(group => {
+    let indicator = [...group.children].find(child => child.classList?.contains('nav-indicator'));
+    if (!indicator) {
+      indicator = document.createElement('span');
+      indicator.className = 'nav-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      group.append(indicator);
+    }
+    let activeLink = null;
+    for (const child of group.children) {
+      if (child === indicator) continue;
+      if (child.matches('a[aria-current="page"]')) { activeLink = child; break; }
+      if (!child.classList.contains('nav-item')) continue;
+      const direct = child.querySelector(':scope > .nav-link[aria-current="page"]');
+      if (direct) { activeLink = direct; break; }
+      if (child.querySelector('.nav-dropdown a[aria-current="page"]')) {
+        activeLink = child.querySelector(':scope > .nav-link');
+        break;
+      }
+    }
+    if (!activeLink || activeLink.hidden || group.offsetParent === null) {
+      indicator.classList.remove('is-visible');
+      return;
+    }
+    const groupRect = group.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    const left = linkRect.left - groupRect.left;
+    if (!animate) indicator.classList.add('is-instant');
+    indicator.style.width = `${linkRect.width}px`;
+    indicator.style.transform = `translate3d(${left}px,0,0)`;
+    indicator.classList.add('is-visible');
+    if (!animate) {
+      indicator.getBoundingClientRect();
+      indicator.classList.remove('is-instant');
+    }
+  });
+  navIndicatorReady = true;
+}
+
 function syncActiveNavigation() {
   const current = location.pathname.replace(/\/$/, '') || '/';
   document.querySelectorAll('.navbar a[href],.morph-links a[href],.morph-drawer a[href]').forEach(link => {
@@ -1437,6 +1480,8 @@ function initializePage(isNavigation = false) {
   initializeCommentScripts(document.getElementById('swup'), isNavigation);
   initializeCommentEnhancement(pageAbort.signal);
   syncActiveNavigation(); hideUnavailablePluginLinks(); updateThemeButtons();
+  if (isNavigation && root.classList.contains('swup-native')) navIndicatorPending = true;
+  else { navIndicatorPending = false; refreshNavIndicator(); }
   document.dispatchEvent(new CustomEvent('tinye:page:view', { detail: { page: document.getElementById('swup')?.dataset.page, navigation: isNavigation } }));
 }
 
@@ -1719,11 +1764,17 @@ function initializeSwup() {
     initializePage(true);
     finishSharedTitle();
   });
-  swup.hooks.on('visit:end', () => { completeSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:end', () => {
+    completeSharedTitle(); cleanupPageLoader();
+    if (navIndicatorPending) { navIndicatorPending = false; refreshNavIndicator(); }
+  });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
 }
+
+window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
+document.fonts?.ready.then(() => refreshNavIndicator(false));
 
 if (body.dataset.preload === 'true') {
   const prefetched = new Set();
