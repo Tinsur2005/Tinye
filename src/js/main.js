@@ -215,8 +215,28 @@ function setMorphDrawer(open) {
   });
 }
 
+function closeNavSubmenus(except) {
+  document.querySelectorAll('.nav-item.has-submenu.is-open').forEach(item => {
+    if (item === except) return;
+    item.classList.remove('is-open');
+    item.querySelector('.nav-submenu-toggle')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
 function initializeHeader() {
   document.addEventListener('click', event => {
+    const submenuToggle = event.target.closest('.nav-submenu-toggle');
+    if (submenuToggle) {
+      event.preventDefault();
+      const item = submenuToggle.closest('.nav-item.has-submenu');
+      if (!item) return;
+      const open = !item.classList.contains('is-open');
+      closeNavSubmenus(item);
+      item.classList.toggle('is-open', open);
+      submenuToggle.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    if (event.target.closest('.nav-dropdown-link') || !event.target.closest('.nav-item.has-submenu')) closeNavSubmenus();
     const morphDrawer = document.getElementById('morph-menu-drawer');
     if (morphDrawer?.classList.contains('is-open') && !event.target.closest('.navbar-morph')) setMorphDrawer(false);
     const themeButton = event.target.closest('.theme-toggle,.morph-theme');
@@ -274,6 +294,7 @@ function initializeHeader() {
       document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
       document.getElementById('mobile-menu')?.classList.remove('is-open');
       setMorphDrawer(false);
+      closeNavSubmenus();
     }
   });
   document.getElementById('search-form')?.addEventListener('submit', event => {
@@ -303,7 +324,7 @@ function initializeNavMorph() {
   const navbar = document.querySelector('.navbar');
   if (!navbar || reducedMotion.matches) return;
   const brand = navbar.querySelector('.brand');
-  const sources = [...navbar.querySelectorAll('.nav-links:not(.nav-links-right) > a,.nav-links-right > a')];
+  const sources = [...navbar.querySelectorAll('.nav-links:not(.nav-links-right) > .nav-item,.nav-links-right > .nav-item,.nav-links:not(.nav-links-right) > a,.nav-links-right > a')];
   if (!brand || !sources.length) return;
   const outer = document.createElement('div');
   outer.className = 'navbar-morph';
@@ -315,18 +336,26 @@ function initializeNavMorph() {
   originalClone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
   originalClone.setAttribute('aria-hidden', 'true'); originalClone.inert = true; originalLayer.append(originalClone); outer.append(originalLayer);
   const capsule = document.createElement('div'); capsule.className = 'morph-capsule'; capsule.setAttribute('aria-hidden', 'true'); capsule.inert = true;
+  const cloneNavNode = node => {
+    const clone = node.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(item => item.removeAttribute('id'));
+    clone.querySelectorAll('.nav-item.is-open').forEach(item => item.classList.remove('is-open'));
+    clone.querySelectorAll('.nav-submenu-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
+    return clone;
+  };
   const leftLinks = document.createElement('div'); leftLinks.className = 'morph-links morph-links-left';
   [...(navbar.querySelector('.nav-links:not(.nav-links-right)')?.children || [])].forEach(child => {
-    if (child.tagName !== 'A') return;
-    const link = child.cloneNode(true); link.removeAttribute('id'); leftLinks.append(link);
+    if (child.tagName !== 'A' && !child.classList.contains('nav-item')) return;
+    leftLinks.append(cloneNavNode(child));
   });
   capsule.append(leftLinks);
   const brandLink = document.createElement('a'); brandLink.className = 'morph-brand'; brandLink.href = brand.href; brandLink.innerHTML = brand.innerHTML; brandLink.setAttribute('aria-label', brand.getAttribute('aria-label') || '博客首页'); capsule.append(brandLink);
   const sideRight = document.createElement('div'); sideRight.className = 'morph-side-right';
   const rightLinks = document.createElement('div'); rightLinks.className = 'morph-links morph-links-right';
   [...(navbar.querySelector('.nav-links-right')?.children || [])].forEach(child => {
-    if (child.tagName !== 'A') return;
-    const link = child.cloneNode(true); link.removeAttribute('id'); rightLinks.append(link);
+    if (child.tagName !== 'A' && !child.classList.contains('nav-item')) return;
+    rightLinks.append(cloneNavNode(child));
   });
   sideRight.append(rightLinks);
   const actions = document.createElement('div'); actions.className = 'morph-actions';
@@ -350,9 +379,11 @@ function initializeNavMorph() {
     const y = scrollY;
     if (y <= start) {
       if (drawer.classList.contains('is-open')) setMorphDrawer(false);
+      if (outer.classList.contains('is-active')) closeNavSubmenus();
       outer.classList.remove('is-active'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
       navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false; return;
     }
+    if (!outer.classList.contains('is-active')) closeNavSubmenus();
     outer.classList.add('is-active'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
     navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
     const raw = Math.min(1, Math.max(0, (y - start) / (end - start)));
@@ -1691,7 +1722,7 @@ function initializeSwup() {
   swup.hooks.on('visit:end', () => { completeSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
 }
 
 if (body.dataset.preload === 'true') {
