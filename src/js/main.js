@@ -1219,6 +1219,281 @@ function observeLazyImages(nodes, signal) {
   });
 }
 
+const LIGHTBOX_MIN_SCALE = 1;
+const LIGHTBOX_MAX_SCALE = 5;
+const LIGHTBOX_SELECTOR = '.article-body .halo-content img,.article-cover img,.about-content .halo-content img';
+let lightbox = null;
+let lightboxStage = null;
+let lightboxImage = null;
+let lightboxCloseButton = null;
+let lightboxTrigger = null;
+let lightboxCloseTimer = 0;
+let lightboxSuppressClickUntil = 0;
+let lightboxState = { scale: 1, x: 0, y: 0 };
+let lightboxPointers = new Map();
+let lightboxPinch = null;
+let lightboxDrag = null;
+
+function clampLightboxScale(value) {
+  return Math.min(LIGHTBOX_MAX_SCALE, Math.max(LIGHTBOX_MIN_SCALE, value));
+}
+
+function lightboxBaseCenter() {
+  const rect = lightboxStage.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+
+function clampLightboxPan() {
+  const baseWidth = lightboxImage.clientWidth || 0;
+  const baseHeight = lightboxImage.clientHeight || 0;
+  const maxX = Math.max(0, (baseWidth * lightboxState.scale - lightboxStage.clientWidth) / 2);
+  const maxY = Math.max(0, (baseHeight * lightboxState.scale - lightboxStage.clientHeight) / 2);
+  lightboxState.x = Math.min(maxX, Math.max(-maxX, lightboxState.x));
+  lightboxState.y = Math.min(maxY, Math.max(-maxY, lightboxState.y));
+}
+
+function applyLightboxTransform() {
+  if (!lightboxImage) return;
+  lightboxImage.style.transform = `translate3d(${lightboxState.x}px,${lightboxState.y}px,0) scale(${lightboxState.scale})`;
+  lightbox?.classList.toggle('is-zoomed', lightboxState.scale > 1.01);
+}
+
+function resetLightboxState() {
+  lightboxState = { scale: 1, x: 0, y: 0 };
+  lightboxPointers.clear();
+  lightboxPinch = null;
+  lightboxDrag = null;
+  lightbox?.classList.remove('is-interacting', 'is-zoomed');
+  applyLightboxTransform();
+}
+
+function zoomLightboxAt(clientX, clientY, nextScale) {
+  const scale = clampLightboxScale(nextScale);
+  if (Math.abs(scale - lightboxState.scale) < 0.0001) return;
+  const base = lightboxBaseCenter();
+  const ratio = scale / lightboxState.scale;
+  lightboxState.x = clientX - base.x - (clientX - base.x - lightboxState.x) * ratio;
+  lightboxState.y = clientY - base.y - (clientY - base.y - lightboxState.y) * ratio;
+  lightboxState.scale = scale;
+  clampLightboxPan();
+  applyLightboxTransform();
+}
+
+function beginLightboxPinch() {
+  const points = [...lightboxPointers.values()];
+  if (points.length < 2) { lightboxPinch = null; return; }
+  const [first, second] = points;
+  const base = lightboxBaseCenter();
+  const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+  const distance = Math.hypot(second.x - first.x, second.y - first.y) || 1;
+  lightboxPinch = {
+    distance,
+    scale: lightboxState.scale,
+    localX: (midpoint.x - base.x - lightboxState.x) / lightboxState.scale,
+    localY: (midpoint.y - base.y - lightboxState.y) / lightboxState.scale,
+  };
+  lightboxDrag = null;
+}
+
+function lightboxSourceFor(img) {
+  const source = img.dataset.lazySrc || img.getAttribute('src') || img.currentSrc || '';
+  if (source) return source;
+  const srcset = img.dataset.lazySrcset || img.getAttribute('srcset') || '';
+  return srcset.split(',')[0]?.trim().split(/\s+/)[0] || '';
+}
+
+function isLightboxImage(img) {
+  if (!(img instanceof HTMLImageElement)) return false;
+  if (!img.matches(LIGHTBOX_SELECTOR)) return false;
+  if (img.closest('[data-no-zoom],.author-avatar,.article-tags,.post-nav,.comments-section')) return false;
+  if (img.hasAttribute('data-no-lazy')) return false;
+  const rect = img.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0 && Math.max(rect.width, rect.height) < 48) return false;
+  return Boolean(lightboxSourceFor(img));
+}
+
+function ensureImageLightbox() {
+  if (lightbox) return;
+  lightbox = document.createElement('div');
+  lightbox.className = 'lightbox';
+  lightbox.hidden = true;
+  lightbox.setAttribute('role', 'dialog');
+  lightbox.setAttribute('aria-modal', 'true');
+  lightbox.setAttribute('aria-label', '图片预览');
+  lightbox.setAttribute('aria-hidden', 'true');
+  lightboxCloseButton = document.createElement('button');
+  lightboxCloseButton.className = 'lightbox-close';
+  lightboxCloseButton.type = 'button';
+  lightboxCloseButton.setAttribute('aria-label', '关闭图片预览');
+  lightboxCloseButton.setAttribute('title', '关闭');
+  lightboxCloseButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  lightboxStage = document.createElement('div');
+  lightboxStage.className = 'lightbox-stage';
+  lightboxImage = document.createElement('img');
+  lightboxImage.className = 'lightbox-image';
+  lightboxImage.alt = '';
+  lightboxImage.draggable = false;
+  lightboxImage.setAttribute('data-no-lazy', '');
+  lightboxImage.setAttribute('data-no-swup', '');
+  lightboxStage.append(lightboxImage);
+  lightbox.append(lightboxCloseButton, lightboxStage);
+  body.append(lightbox);
+
+  lightboxStage.addEventListener('pointerdown', event => {
+    if (!lightbox?.classList.contains('is-open')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    lightboxPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try { lightboxStage.setPointerCapture(event.pointerId); } catch {}
+    lightbox.classList.add('is-interacting');
+    if (lightboxPointers.size === 1) {
+      if (lightboxState.scale > 1) {
+        lightboxDrag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: lightboxState.x, y: lightboxState.y };
+      }
+    } else if (lightboxPointers.size === 2) {
+      beginLightboxPinch();
+      lightboxSuppressClickUntil = Date.now() + 400;
+    }
+  });
+
+  lightboxStage.addEventListener('pointermove', event => {
+    if (!lightboxPointers.has(event.pointerId)) return;
+    lightboxPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (lightboxPointers.size >= 2 && lightboxPinch) {
+      const [first, second] = [...lightboxPointers.values()];
+      const base = lightboxBaseCenter();
+      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const distance = Math.hypot(second.x - first.x, second.y - first.y) || 1;
+      const scale = clampLightboxScale(lightboxPinch.scale * distance / lightboxPinch.distance);
+      lightboxState.scale = scale;
+      lightboxState.x = midpoint.x - base.x - scale * lightboxPinch.localX;
+      lightboxState.y = midpoint.y - base.y - scale * lightboxPinch.localY;
+      clampLightboxPan();
+      applyLightboxTransform();
+      lightboxSuppressClickUntil = Date.now() + 400;
+      return;
+    }
+    if (!lightboxDrag || lightboxDrag.id !== event.pointerId || lightboxState.scale <= 1) return;
+    const dx = event.clientX - lightboxDrag.startX;
+    const dy = event.clientY - lightboxDrag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 2) lightboxSuppressClickUntil = Date.now() + 180;
+    lightboxState.x = lightboxDrag.x + dx;
+    lightboxState.y = lightboxDrag.y + dy;
+    clampLightboxPan();
+    applyLightboxTransform();
+  });
+
+  const endPointer = event => {
+    if (!lightboxPointers.has(event.pointerId)) return;
+    lightboxPointers.delete(event.pointerId);
+    if (lightboxPointers.size >= 2) {
+      beginLightboxPinch();
+    } else if (lightboxPointers.size === 1) {
+      lightboxPinch = null;
+      const [id, point] = [...lightboxPointers.entries()][0];
+      lightboxDrag = lightboxState.scale > 1
+        ? { id, startX: point.x, startY: point.y, x: lightboxState.x, y: lightboxState.y }
+        : null;
+    } else {
+      lightboxPinch = null;
+      lightboxDrag = null;
+      lightbox.classList.remove('is-interacting');
+    }
+  };
+  lightboxStage.addEventListener('pointerup', endPointer);
+  lightboxStage.addEventListener('pointercancel', endPointer);
+
+  lightboxStage.addEventListener('wheel', event => {
+    if (!lightbox?.classList.contains('is-open')) return;
+    event.preventDefault();
+    const delta = event.deltaMode === 1 ? event.deltaY * 28 : event.deltaY;
+    const factor = Math.min(1.5, Math.max(0.67, Math.exp(-delta * 0.0012)));
+    zoomLightboxAt(event.clientX, event.clientY, lightboxState.scale * factor);
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    if (!lightbox || lightbox.hidden) return;
+    clampLightboxPan();
+    applyLightboxTransform();
+  }, { passive: true });
+}
+
+function openImageLightbox(img) {
+  ensureImageLightbox();
+  const source = lightboxSourceFor(img);
+  if (!source) return;
+  clearTimeout(lightboxCloseTimer);
+  lightboxTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  resetLightboxState();
+  lightboxImage.classList.remove('is-ready');
+  lightboxImage.alt = img.alt || img.getAttribute('alt') || '';
+  const showReady = () => {
+    if (lightboxImage.getAttribute('src') !== source) return;
+    lightboxImage.classList.add('is-ready');
+  };
+  lightboxImage.onload = showReady;
+  lightboxImage.src = source;
+  if (lightboxImage.complete && lightboxImage.naturalWidth > 0) showReady();
+  lightbox.hidden = false;
+  lightbox.setAttribute('aria-hidden', 'false');
+  root.classList.add('lightbox-open');
+  void lightbox.offsetWidth;
+  lightbox.classList.add('is-open');
+  lightboxCloseButton.focus({ preventScroll: true });
+}
+
+function closeImageLightbox(immediate = false) {
+  if (!lightbox || lightbox.hidden) return;
+  clearTimeout(lightboxCloseTimer);
+  lightboxPointers.clear();
+  lightboxPinch = null;
+  lightboxDrag = null;
+  root.classList.remove('lightbox-open');
+  lightbox.classList.remove('is-open', 'is-interacting', 'is-zoomed');
+  const finish = () => {
+    if (!lightbox || lightbox.classList.contains('is-open')) return;
+    lightbox.hidden = true;
+    lightbox.setAttribute('aria-hidden', 'true');
+    lightboxImage.classList.remove('is-ready');
+    lightboxImage.removeAttribute('src');
+    lightboxTrigger?.focus?.({ preventScroll: true });
+    lightboxTrigger = null;
+  };
+  if (immediate || reducedMotion.matches) finish();
+  else lightboxCloseTimer = window.setTimeout(finish, 220);
+}
+
+function initializeImageLightbox() {
+  ensureImageLightbox();
+  document.addEventListener('click', event => {
+    if (lightbox && !lightbox.hidden) {
+      if (event.target.closest('.lightbox-close')) {
+        event.preventDefault();
+        closeImageLightbox();
+        return;
+      }
+      if (Date.now() < lightboxSuppressClickUntil) {
+        event.preventDefault();
+        return;
+      }
+      if (!event.target.closest('.lightbox-image')) {
+        event.preventDefault();
+        closeImageLightbox();
+      }
+      return;
+    }
+    const img = event.target.closest(LIGHTBOX_SELECTOR);
+    if (!img || !isLightboxImage(img)) return;
+    event.preventDefault();
+    openImageLightbox(img);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && lightbox && !lightbox.hidden) {
+      event.preventDefault();
+      closeImageLightbox();
+    }
+  });
+}
+
 function initializeLatestCommentPreviews() {
   document.querySelectorAll('.latest-text').forEach(el => {
     if (el.dataset.commentPreviewReady === 'true') return;
@@ -1772,7 +2047,7 @@ function initializeSwup() {
   });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
 }
 
 window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
@@ -1829,6 +2104,7 @@ document.addEventListener('click', event => {
 });
 
 initializeHeader();
+initializeImageLightbox();
 initializeNavMorph();
 initializeSwup();
 initializePage(false);
