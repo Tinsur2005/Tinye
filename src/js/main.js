@@ -368,7 +368,6 @@ function initializeNavMorph() {
     leftLinks.append(cloneNavNode(child));
   });
   capsule.append(leftLinks);
-  const brandLink = document.createElement('a'); brandLink.className = 'morph-brand'; brandLink.href = brand.href; brandLink.innerHTML = brand.innerHTML; brandLink.setAttribute('aria-label', brand.getAttribute('aria-label') || '博客首页'); capsule.append(brandLink);
   const sideRight = document.createElement('div'); sideRight.className = 'morph-side-right';
   const rightLinks = document.createElement('div'); rightLinks.className = 'morph-links morph-links-right';
   [...(navbar.querySelector('.nav-links-right')?.children || [])].forEach(child => {
