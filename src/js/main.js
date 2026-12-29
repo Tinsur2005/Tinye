@@ -12,7 +12,9 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const supportsViewTransition = 'startViewTransition' in document;
 let swup = null;
 let refreshNavMorph = null;
-let prepareNavMorphForNavigation = null;
+let lockNavMorphForNavigation = null;
+let isNavMorphNavigationLocked = null;
+let finishNavMorphAfterNavigation = null;
 let lockNavMorphForSharedTitle = null;
 let settleNavMorphAfterSharedTitle = null;
 let getNavMorphLandingTop = null;
@@ -387,7 +389,7 @@ function initializeNavMorph() {
     drawerInner.append(clone);
   });
   drawer.append(drawerInner); outer.append(capsule); outer.append(drawer); body.append(outer);
-  let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false, locked = false, lastRaw = 0;
+  let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false, locked = false, navigationLocked = false, lastRaw = 0;
   const start = 36, end = 150;
   function measure() { const rect = navbar.getBoundingClientRect(); baseTop = rect.top + scrollY; baseWidth = rect.width; baseHeight = rect.height; targetWidth = capsule.offsetWidth; targetHeight = capsule.offsetHeight; }
   function applyMorphState(raw) {
@@ -422,7 +424,7 @@ function initializeNavMorph() {
     applyMorphState(Math.min(1, Math.max(0, (y - start) / (end - start))));
   }
   const request = () => { if (!ticking && !locked) { ticking = true; requestAnimationFrame(update); } };
-  refreshNavMorph = () => { locked = false; outer.classList.remove('is-glass'); measure(); update(); };
+  refreshNavMorph = () => { locked = false; navigationLocked = false; outer.classList.remove('is-glass'); measure(); update(); };
 
   function animateOuterToExpanded(duration) {
     return new Promise(resolve => {
@@ -460,17 +462,27 @@ function initializeNavMorph() {
     navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
   }
 
-  prepareNavMorphForNavigation = () => new Promise(resolve => {
-    if (locked || !outer.classList.contains('is-active') || scrollY <= start) { resolve(false); return; }
+  lockNavMorphForNavigation = () => {
+    if (reducedMotion.matches || locked) return false;
+    if (!outer.classList.contains('is-active') || scrollY <= start) return false;
     measure();
-    const raw = Math.min(1, Math.max(0, (scrollY - start) / (end - start)));
-    const duration = reducedMotion.matches ? 0 : Math.round(340 + raw * 140);
-    locked = true;
     ticking = false;
     closeNavSubmenus();
-    outer.classList.add('is-glass');
-    originalLayer.inert = false;
-    animateOuterToExpanded(duration).then(() => resolve(true));
+    locked = true;
+    navigationLocked = true;
+    return true;
+  };
+
+  isNavMorphNavigationLocked = () => navigationLocked;
+
+  finishNavMorphAfterNavigation = () => new Promise(resolve => {
+    if (!navigationLocked) { resolve(false); return; }
+    navigationLocked = false;
+    const duration = reducedMotion.matches ? 0 : 460;
+    animateOuterToExpanded(duration).then(() => {
+      finishExpandedVisual();
+      resolve(true);
+    });
   });
 
   lockNavMorphForSharedTitle = () => {
@@ -2138,7 +2150,7 @@ function initializeSwup() {
       }
       articleLandingActive = false;
       const result = defaultHandler(visit, args);
-      refreshNavMorph?.();
+      if (!isNavMorphNavigationLocked?.()) refreshNavMorph?.();
       syncNavTransitionLayer();
       return result;
     }
@@ -2149,9 +2161,6 @@ function initializeSwup() {
   });
   swup.hooks.before('visit:transition', async visit => {
     await waitForSlowPage(visit);
-    if (visit.animation?.animate !== false && !visit.to.hash && !sharedTitle) {
-      await prepareNavMorphForNavigation?.(visit);
-    }
     if (visit.animation?.native && visit.animation?.animate !== false && !visit.to.hash) {
       syncNavTransitionLayer();
     }
@@ -2166,10 +2175,11 @@ function initializeSwup() {
     completeSharedTitle(); cleanupPageLoader();
     if (navIndicatorPending) { navIndicatorPending = false; refreshNavIndicator(); }
     clearNavTransitionLayer();
+    if (isNavMorphNavigationLocked?.()) void finishNavMorphAfterNavigation?.();
   });
   swup.hooks.on('visit:fail', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); clearNavTransitionLayer(); refreshNavMorph?.(); });
   swup.hooks.on('visit:abort', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); clearNavTransitionLayer(); refreshNavMorph?.(); });
-  swup.hooks.on('visit:start', visit => { clearNavTransitionLayer(); root.classList.add('is-swup-navigating'); articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); if (sharedTitle && !visit.to.hash) lockNavMorphForSharedTitle?.(); });
+  swup.hooks.on('visit:start', visit => { clearNavTransitionLayer(); root.classList.add('is-swup-navigating'); articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); if (!visit.to.hash) { if (sharedTitle) lockNavMorphForSharedTitle?.(); else lockNavMorphForNavigation?.(); } });
 }
 
 window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
