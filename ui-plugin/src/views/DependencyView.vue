@@ -11,19 +11,19 @@ const hasIssues = computed(() => missing.value.length > 0 || outdated.value.leng
 
 const issueTitle = computed(() => {
   if (missing.value.length) {
-    return `必须的插件未安装（${missing.value.length} 个）${outdated.value.length ? `，另有 ${outdated.value.length} 个版本过低` : ""}`;
+    return `有 ${missing.value.length} 个功能插件未安装或未启用${outdated.value.length ? `，另有 ${outdated.value.length} 个版本偏低` : ""}`;
   }
-  return `必需插件版本过低（${outdated.value.length} 个）`;
+  return `有 ${outdated.value.length} 个功能插件版本偏低`;
 });
 
 const issueDescription = computed(() => {
   if (missing.value.length && outdated.value.length) {
-    return "请安装并启用缺失的插件，并将版本过低的插件升级到要求版本，否则对应页面和功能可能无法正常使用。";
+    return "未安装或未启用的插件对应功能将无法使用；版本偏低的插件建议升级，以免功能异常。";
   }
   if (missing.value.length) {
-    return "以下插件是 Tinye 主题运行所必需的，请先安装并启用，否则对应页面和功能将无法使用。";
+    return "以下插件用于扩展主题功能，未安装或未启用时对应功能将无法使用，但不影响其他功能正常使用。";
   }
-  return "请将版本过低的插件升级到要求版本，否则对应页面和功能可能无法正常使用。";
+  return "版本偏低的插件仍可使用，但可能出现功能异常，建议升级到要求版本。";
 });
 
 function goPlugins() {
@@ -33,7 +33,7 @@ function goPlugins() {
 
 <template>
   <div class="tinye-dependencies">
-    <VPageHeader title="Tinye 必需插件检查" subtitle="检查主题依赖的插件是否已安装、启动并满足最低版本">
+    <VPageHeader title="Tinye 功能插件检查" subtitle="检查主题可选功能插件是否已安装、启动并满足建议版本">
       <template #actions>
         <VButton size="sm" :loading="loading" @click="refresh">重新检查</VButton>
         <VButton v-if="!loading && hasIssues" size="sm" color="primary" @click="goPlugins">
@@ -54,7 +54,7 @@ function goPlugins() {
       <template v-else>
         <VAlert
           v-if="!loading && hasIssues"
-          color="danger"
+          color="warning"
           variant="outline"
           :closable="false"
           :title="issueTitle"
@@ -64,11 +64,11 @@ function goPlugins() {
           v-else-if="!loading"
           color="success"
           :closable="false"
-          title="必需插件均已安装并启用"
-          description="Tinye 主题依赖的插件运行正常且版本满足要求。"
+          title="功能插件均已安装并启用"
+          description="Tinye 主题关联的功能插件运行正常且版本满足建议要求。"
         />
 
-        <VCard title="插件依赖列表">
+        <VCard title="功能插件列表">
           <div class="tinye-dependency-list">
             <div v-for="plugin in REQUIRED_PLUGINS" :key="plugin.name" class="tinye-dependency-item">
               <div class="tinye-dependency-item__main">
@@ -76,20 +76,20 @@ function goPlugins() {
                   {{ plugin.displayName }}
                   <code>{{ plugin.name }}</code>
                 </div>
-                <div class="tinye-dependency-item__desc">{{ plugin.purpose }} · 最低版本 ≥ {{ plugin.minVersion }}</div>
+                <div class="tinye-dependency-item__desc">{{ plugin.purpose }} · 建议版本 ≥ {{ plugin.minVersion }}</div>
               </div>
               <span v-if="loading" class="tinye-dependency-badge">检查中…</span>
               <span
                 v-else-if="missing.some(item => item.name === plugin.name)"
-                class="tinye-dependency-badge tinye-dependency-badge--danger"
+                class="tinye-dependency-badge tinye-dependency-badge--warning"
               >
-                必须安装 · 未安装或未启用
+                未安装 · 对应功能不可用
               </span>
               <span
                 v-else-if="outdated.some(item => item.name === plugin.name)"
-                class="tinye-dependency-badge tinye-dependency-badge--danger"
+                class="tinye-dependency-badge tinye-dependency-badge--warning"
               >
-                版本过低 · 当前 {{ outdated.find(item => item.name === plugin.name)?.installedVersion }}，需要 ≥ {{ plugin.minVersion }}
+                版本偏低 · 当前 {{ outdated.find(item => item.name === plugin.name)?.installedVersion }}，建议 ≥ {{ plugin.minVersion }}
               </span>
               <span v-else class="tinye-dependency-badge tinye-dependency-badge--success">
                 已安装并启用 · v{{ installed.find(item => item.name === plugin.name)?.installedVersion }}

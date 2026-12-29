@@ -17,9 +17,9 @@ const hasIssues = computed(() => missing.value.length > 0 || outdated.value.leng
 
 const issueTitle = computed(() => {
   if (missing.value.length) {
-    return `必须的插件未安装（${missing.value.length} 个）${outdated.value.length ? `，另有 ${outdated.value.length} 个版本过低` : ""}`;
+    return `有 ${missing.value.length} 个功能插件未安装或未启用${outdated.value.length ? `，另有 ${outdated.value.length} 个版本偏低` : ""}`;
   }
-  return `必需插件版本过低（${outdated.value.length} 个）`;
+  return `有 ${outdated.value.length} 个功能插件版本偏低`;
 });
 
 const issueDescription = computed(() => {
@@ -29,12 +29,12 @@ const issueDescription = computed(() => {
   }
   if (outdated.value.length) {
     details.push(
-      `版本过低：${outdated.value
-        .map(plugin => `${plugin.displayName}（需要 ≥ ${plugin.minVersion}，当前 ${plugin.installedVersion}）`)
+      `版本偏低：${outdated.value
+        .map(plugin => `${plugin.displayName}（建议 ≥ ${plugin.minVersion}，当前 ${plugin.installedVersion}）`)
         .join("、")}`
     );
   }
-  return `${details.join("；")}。插件未就绪时，对应页面和功能无法使用。`;
+  return `${details.join("；")}。未安装或未启用时，对应功能无法使用。`;
 });
 
 function goPlugins() {
@@ -45,10 +45,10 @@ function goPlugins() {
 <template>
   <WidgetCard v-bind="$attrs">
     <template #title>
-      <div class="tinye-dependency-widget__title">Tinye 必需插件检查</div>
+      <div class="tinye-dependency-widget__title">Tinye 功能插件检查</div>
     </template>
     <div class="tinye-dependency-widget">
-      <p v-if="loading" class="tinye-dependency-widget__loading">正在检查必需插件…</p>
+      <p v-if="loading" class="tinye-dependency-widget__loading">正在检查功能插件…</p>
       <VAlert
         v-else-if="error"
         color="warning"
@@ -59,21 +59,21 @@ function goPlugins() {
       />
       <VAlert
         v-else-if="hasIssues"
-        color="danger"
+        color="warning"
         variant="outline"
         :closable="false"
         :title="issueTitle"
         :description="issueDescription"
       >
         <template #actions>
-          <VButton size="sm" color="danger" @click="goPlugins">前往插件管理</VButton>
+          <VButton size="sm" @click="goPlugins">前往插件管理</VButton>
         </template>
       </VAlert>
       <VAlert
         v-else
         color="success"
         :closable="false"
-        title="必需插件均已安装并启用"
+        title="功能插件均已安装并启用"
         :description="`${REQUIRED_PLUGINS.map(plugin => `${plugin.displayName} ≥ ${plugin.minVersion}`).join('、')} 运行正常。`"
       />
     </div>

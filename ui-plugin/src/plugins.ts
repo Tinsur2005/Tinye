@@ -123,7 +123,7 @@ async function refresh() {
   } catch (cause: unknown) {
     const status = (cause as { response?: { status?: number } })?.response?.status;
     error.value = status === 403
-      ? "当前账号没有查看插件列表的权限，请联系管理员确认必需插件是否已安装。"
+      ? "当前账号没有查看插件列表的权限，请联系管理员确认功能插件是否已安装。"
       : "暂时无法读取插件状态，请稍后重试。";
     missing.value = REQUIRED_PLUGINS.slice();
     outdated.value = [];

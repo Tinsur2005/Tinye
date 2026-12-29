@@ -15,7 +15,7 @@ export default definePlugin({
         name: "TinyeDependencies",
         component: DependencyView,
         meta: {
-          title: "Tinye 必需插件检查",
+          title: "Tinye 功能插件检查",
           searchable: true,
           permissions: [],
         },

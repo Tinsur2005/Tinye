@@ -80,7 +80,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -216,7 +216,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -377,7 +377,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -552,7 +552,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -675,7 +675,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -816,7 +816,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -921,7 +921,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1086,7 +1086,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1193,7 +1193,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1298,7 +1298,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1405,7 +1405,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1516,7 +1516,7 @@ spec:
                           border-radius: 0.25rem;
                           text-decoration: none;
                           font-size: 0.75rem;
-                      children: "必需插件检查"
+                      children: "功能插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
