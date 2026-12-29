@@ -1498,6 +1498,7 @@ function readSearchIndex() {
     excerpt: item.excerpt || '',
     permalink: item.permalink || '#',
     date: item.date || '',
+    cover: item.cover || '',
     author: item.author || '',
     authorPermalink: item.authorPermalink || '',
     authorAvatar: item.authorAvatar || '',
@@ -1567,12 +1568,21 @@ function appendHighlightedText(container, text, keyword) {
   if (lastIndex < text.length) container.append(document.createTextNode(text.slice(lastIndex)));
 }
 
-function createSearchResultElement({ href, title, excerpt, badge, avatar, meta = [], keyword }) {
+function createSearchResultElement({ href, title, excerpt, badge, avatar, cover, meta = [], keyword }) {
   const element = document.createElement(href ? 'a' : 'div');
   element.className = 'search-result';
   element.setAttribute('role', 'listitem');
   if (href) element.href = href;
-  if (avatar) {
+  if (cover) {
+    const image = document.createElement('img');
+    image.className = 'search-result-cover';
+    image.src = cover;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.onerror = () => { image.remove(); };
+    element.append(image);
+  } else if (avatar) {
     const image = document.createElement('img');
     image.className = 'search-result-avatar';
     image.src = avatar;
@@ -1639,7 +1649,7 @@ function renderSearchResults(type, items, keyword) {
         href: item.permalink,
         title: item.title,
         excerpt: item.excerpt,
-        badge: '文章',
+        cover: item.cover,
         meta: item.meta || [item.author, item.date].filter(Boolean),
         keyword,
       });
@@ -1708,6 +1718,7 @@ async function fetchSearchPostHits(keyword) {
         title,
         excerpt,
         permalink: hit.permalink || '#',
+        cover: localPost?.cover || hit.cover || '',
         meta,
       };
     });
