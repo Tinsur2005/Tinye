@@ -1532,6 +1532,16 @@ function readSearchIndex() {
   return searchIndexCache;
 }
 
+function normalizeSearchPath(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(value, window.location.origin);
+    return decodeURIComponent(url.pathname).replace(/\/+$/, '');
+  } catch {
+    return String(value).split(/[?#]/)[0].replace(/\/+$/, '');
+  }
+}
+
 function plainTextFromHtml(value) {
   if (!value) return '';
   const text = /[<&]/.test(value) ? (new DOMParser().parseFromString(value, 'text/html').body.textContent || '') : value;
@@ -1676,14 +1686,26 @@ async function fetchSearchPostHits(keyword) {
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
+  const index = readSearchIndex();
+  const localPostsByPath = new Map();
+  const localPostsByTitle = new Map();
+  index.posts.forEach(post => {
+    if (post.permalink) localPostsByPath.set(normalizeSearchPath(post.permalink), post);
+    const normalizedTitle = post.title.trim().toLocaleLowerCase();
+    if (normalizedTitle) localPostsByTitle.set(normalizedTitle, post);
+  });
   return (data.hits || [])
     .filter(hit => !hit.type || hit.type === 'post.content.halo.run')
     .map(hit => {
       let excerpt = plainTextFromHtml(hit.description || hit.content || '');
       if (excerpt.length > 170) excerpt = `${excerpt.slice(0, 170)}…`;
-      const meta = [hit.ownerName, hit.creationTimestamp ? String(hit.creationTimestamp).slice(0, 10) : ''].filter(Boolean);
+      const title = plainTextFromHtml(hit.title || '');
+      const localPost = localPostsByPath.get(normalizeSearchPath(hit.permalink))
+        || localPostsByTitle.get(title.toLocaleLowerCase());
+      const author = localPost?.author || hit.ownerDisplayName || hit.ownerName || '';
+      const meta = [author, hit.creationTimestamp ? String(hit.creationTimestamp).slice(0, 10) : ''].filter(Boolean);
       return {
-        title: plainTextFromHtml(hit.title || ''),
+        title,
         excerpt,
         permalink: hit.permalink || '#',
         meta,
