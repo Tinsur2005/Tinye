@@ -14,7 +14,7 @@ spec:
   logo: /themes/Tinye/assets/images/icon.svg
   settingName: tinye-settings
   configMapName: tinye-configmap
-  version: 1.0.3
+  version: 1.0.4
   requires: ">=2.28.1"
   customTemplates:
     page:
