@@ -238,19 +238,14 @@ spec:
             - { label: 跳转到登录页, value: redirect }
             - { label: 弹出登录弹窗, value: modal }
         - $formkit: menuRadio
-          name: left_menu_name
-          label: 左侧菜单
-          help: 选择页头左侧显示的 Halo 菜单；留空时默认使用主菜单。
+          name: menu_name
+          label: 导航菜单
+          help: 选择页头显示的 Halo 菜单；留空时默认使用主菜单。
           value: primary
-        - $formkit: menuRadio
-          name: right_menu_name
-          label: 右侧菜单
-          help: 选择页头右侧显示的 Halo 菜单，可与左侧选择不同菜单；留空时右侧仅显示图标按钮，也可使用下方“单菜单右侧显示最后几项”从左侧菜单拆分。
-          value: ""
         - $formkit: number
           name: right_menu_last_count
-          label: 单菜单右侧显示最后几项
-          help: 仅当“右侧菜单”留空时生效：只选择一个左侧菜单后，把该菜单最后 N 项移到品牌右侧，其余保留在左侧；填 0 表示全部留在左侧。
+          label: 右侧显示最后几项
+          help: 按顺序拆分导航菜单：把该菜单最后 N 项移到品牌右侧，其余保留在左侧；填 0 表示全部显示在左侧。
           value: 0
           min: 0
           max: 20
