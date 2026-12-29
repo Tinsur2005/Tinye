@@ -245,8 +245,15 @@ spec:
         - $formkit: menuRadio
           name: right_menu_name
           label: 右侧菜单
-          help: 选择页头右侧显示的 Halo 菜单，可与左侧选择不同菜单；留空时右侧仅显示图标按钮。
+          help: 选择页头右侧显示的 Halo 菜单，可与左侧选择不同菜单；留空时右侧仅显示图标按钮，也可使用下方“单菜单右侧显示最后几项”从左侧菜单拆分。
           value: ""
+        - $formkit: number
+          name: right_menu_last_count
+          label: 单菜单右侧显示最后几项
+          help: 仅当“右侧菜单”留空时生效：只选择一个左侧菜单后，把该菜单最后 N 项移到品牌右侧，其余保留在左侧；填 0 表示全部留在左侧。
+          value: 0
+          min: 0
+          max: 20
         - $formkit: switch
           name: show_search
           label: 显示当前页搜索
