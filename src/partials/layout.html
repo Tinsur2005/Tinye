@@ -18,8 +18,8 @@
     })();
   </script>
   <style th:inline="css">
-    :root{--accent:[[${theme.config.appearance.accent}]];--code-green:[[${theme.config.appearance.accent}]];--radius:[[${theme.config.appearance.radius}]]px}
-    html[data-theme="dark"]{--accent:[[${theme.config.appearance.dark_accent}]];--code-green:[[${theme.config.appearance.dark_accent}]]}
+    html:root{--accent:[[${theme.config.appearance.accent}]];--accent-hover:color-mix(in srgb,var(--accent) 82%,#0b1220);--accent-soft:color-mix(in srgb,var(--accent) 14%,#f7f9fc);--article-hero-accent:color-mix(in srgb,var(--accent) 86%,#0b1220);--code-green:[[${theme.config.appearance.accent}]];--radius:[[${theme.config.appearance.radius}]]px}
+    html[data-theme="dark"]:root{--accent:[[${theme.config.appearance.dark_accent}]];--accent-hover:color-mix(in srgb,var(--accent) 78%,#ffffff);--accent-soft:color-mix(in srgb,var(--accent) 12%,#181f2c);--article-hero-accent:color-mix(in srgb,var(--accent) 88%,#ffffff);--code-green:[[${theme.config.appearance.dark_accent}]]}
   </style>
   <style th:if="${!#strings.isEmpty(theme.config.appearance.custom_css)}" th:utext="${theme.config.appearance.custom_css}"></style>
   <script type="module" src="/js/main.js"></script>
