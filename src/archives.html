@@ -14,16 +14,16 @@
       <span class="page-summary" th:if="${!#lists.isEmpty(archives.items)}" th:text="|${#lists.size(archives.items)} 年归档|">1 年归档</span>
     </div>
   </section>
-  <main class="archive-view archive-page container" id="main-content">
+  <main class="archive-view archive-page container" id="main-content" th:with="postListMode=${#strings.isEmpty(theme.config.navigation.post_list_mode) ? 'load_more' : theme.config.navigation.post_list_mode}">
     <div class="empty-state" th:if="${#lists.isEmpty(archives.items)}">暂无归档文章。</div>
-    <div class="archive-timeline" th:if="${!#lists.isEmpty(archives.items)}">
-      <section class="archive-group" th:each="archive : ${archives.items}">
+    <div class="archive-timeline" data-post-list th:if="${!#lists.isEmpty(archives.items)}">
+      <section class="archive-group" th:each="archive : ${archives.items}" th:attr="data-archive-year=${archive.year}">
         <header class="archive-year-head">
           <h2 class="archive-year" th:text="${archive.year}">2026</h2>
           <span class="archive-year-unit">年</span>
         </header>
         <div class="archive-months">
-          <div class="archive-month-group" th:each="month : ${archive.months}">
+          <div class="archive-month-group" th:each="month : ${archive.months}" th:attr="data-archive-month=${month.month}">
             <h3 class="archive-month"><span class="archive-month-num" th:text="${month.month}">12</span><span class="archive-month-unit">月</span></h3>
             <div class="archive-month-posts">
               <a class="archive-line" th:each="post : ${month.posts}" th:href="@{${post.status.permalink}}" data-post-title>
@@ -36,6 +36,12 @@
         </div>
       </section>
     </div>
-    <nav class="pagination" th:with="posts=${archives}"><include src="pagination.html" /></nav>
+    <th:block th:if="${postListMode != 'pagination'}">
+      <a class="button load-more" th:if="${archives.hasNext()}" th:href="@{${archives.nextUrl}}" data-load-more data-no-swup th:attr="data-next-url=${archives.nextUrl}">加载更多文章</a>
+      <div class="load-status" data-load-status aria-live="polite"></div>
+    </th:block>
+    <th:block th:if="${postListMode == 'pagination'}">
+      <th:block th:with="posts=${archives}"><include src="pagination.html" /></th:block>
+    </th:block>
   </main>
 </include>

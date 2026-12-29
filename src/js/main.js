@@ -2038,6 +2038,58 @@ function applyLinkGroupFilter(container, group, href) {
   } catch {}
 }
 
+function archiveGroupKey(node) {
+  return String(node.dataset.archiveYear || node.querySelector('.archive-year')?.textContent || '').trim();
+}
+
+function archiveMonthKey(node) {
+  return String(node.dataset.archiveMonth || node.querySelector('.archive-month-num')?.textContent || '').trim();
+}
+
+function mergeArchiveTimeline(list, incoming) {
+  const added = [];
+  incoming.forEach(source => {
+    const node = document.importNode(source, true);
+    if (!node.matches('.archive-group')) {
+      list.append(node);
+      added.push(node);
+      return;
+    }
+    const year = archiveGroupKey(node);
+    const existingYear = year
+      ? [...list.children].find(item => item.matches('.archive-group') && archiveGroupKey(item) === year)
+      : null;
+    if (!existingYear) {
+      list.append(node);
+      added.push(node);
+      return;
+    }
+    const months = existingYear.querySelector('.archive-months');
+    if (!months) return;
+    node.querySelectorAll(':scope > .archive-months > .archive-month-group').forEach(monthNode => {
+      const month = archiveMonthKey(monthNode);
+      const existingMonth = month
+        ? [...months.children].find(item => item.matches('.archive-month-group') && archiveMonthKey(item) === month)
+        : null;
+      if (!existingMonth) {
+        const monthClone = document.importNode(monthNode, true);
+        months.append(monthClone);
+        added.push(monthClone);
+        return;
+      }
+      const posts = existingMonth.querySelector('.archive-month-posts');
+      const incomingPosts = monthNode.querySelector('.archive-month-posts');
+      if (!posts || !incomingPosts) return;
+      [...incomingPosts.children].forEach(post => {
+        const postClone = document.importNode(post, true);
+        posts.append(postClone);
+        added.push(postClone);
+      });
+    });
+  });
+  return added;
+}
+
 async function loadMore(button) {
   if (button.disabled) return;
   const nextUrl = button.dataset.nextUrl || button.href;
@@ -2049,11 +2101,15 @@ async function loadMore(button) {
     const response = await fetch(nextUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text(); const doc = new DOMParser().parseFromString(html, 'text/html');
-    const incoming = [...(doc.querySelector('[data-post-list]')?.children || [])];
+    const incomingDocList = doc.querySelector('[data-post-list]');
+    const incoming = [...(incomingDocList?.children || [])];
     if (!incoming.length) throw new Error('empty page');
     const shell = postListShell(list);
     const beforeHeight = shell.getBoundingClientRect().height;
-    const added = incoming.map(item => { const node = document.importNode(item, true); list.append(node); return node; });
+    const added = incomingDocList?.classList.contains('archive-timeline')
+      ? mergeArchiveTimeline(list, incoming)
+      : incoming.map(item => { const node = document.importNode(item, true); list.append(node); return node; });
+    if (!added.length) throw new Error('empty page');
     const visibleAdded = added;
     added.forEach(post => { post.hidden = false; });
     observeLazyImages(added, pageAbort.signal);
