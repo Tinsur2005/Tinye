@@ -187,7 +187,7 @@ let navIndicatorReady = false;
 let navIndicatorPending = false;
 
 function refreshNavIndicator(animate = navIndicatorReady) {
-  document.querySelectorAll('.navbar .nav-links').forEach(group => {
+  document.querySelectorAll('.site-header .navbar .nav-links').forEach(group => {
     let indicator = [...group.children].find(child => child.classList?.contains('nav-indicator'));
     if (!indicator) {
       indicator = document.createElement('span');
