@@ -13,6 +13,7 @@ const TAB_ALIASES = {
   setting: 'account',
   settings: 'account',
   security: 'security',
+  authentication: 'security',
   password: 'security',
   bindings: 'security',
   notifications: 'notifications',

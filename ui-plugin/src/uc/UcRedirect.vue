@@ -7,6 +7,14 @@ const props = defineProps<{
 }>();
 
 const message = ref("正在前往个人主页…");
+const TAB_ALIASES: Record<string, string> = {
+  authentication: "security",
+  security: "security",
+  profile: "account",
+  account: "account",
+  notifications: "notifications",
+  home: "home",
+};
 let redirected = false;
 
 function normalisePermalink(permalink: unknown, username: string) {
@@ -37,7 +45,8 @@ function resolveTab() {
 
 function buildTarget(username: string, permalink?: unknown) {
   const target = new URL(normalisePermalink(permalink, username), window.location.origin);
-  const tab = resolveTab();
+  const rawTab = resolveTab();
+  const tab = TAB_ALIASES[rawTab.toLowerCase()] || rawTab;
   if (tab && tab !== "home") {
     target.searchParams.set("tab", tab);
   } else {

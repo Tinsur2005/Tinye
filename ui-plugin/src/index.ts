@@ -43,6 +43,11 @@ export default definePlugin({
       ],
     },
     {
+      path: "/profile",
+      name: "TinyeUcProfile",
+      component: UcRedirect,
+    },
+    {
       path: "/posts",
       name: "PostsRoot",
       component: UcRedirect,
