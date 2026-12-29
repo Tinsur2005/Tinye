@@ -2346,6 +2346,20 @@ function initializeSwup() {
     pageLoads.set(visit, request);
     return request;
   });
+  swup.hooks.before('content:replace', visit => {
+    if (!visit.animation?.native || visit.to.hash || sharedTitle) return;
+    const previousBehavior = root.style.scrollBehavior;
+    root.classList.add('is-instant-scroll');
+    root.style.scrollBehavior = 'auto';
+    try {
+      try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+      catch { window.scrollTo(0, 0); }
+    }
+    finally {
+      root.style.scrollBehavior = previousBehavior;
+      root.classList.remove('is-instant-scroll');
+    }
+  });
   swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
     const previousBehavior = root.style.scrollBehavior;
     root.classList.add('is-instant-scroll');
@@ -2372,12 +2386,13 @@ function initializeSwup() {
     finishSharedTitle();
   });
   swup.hooks.on('visit:end', () => {
+    root.classList.remove('is-swup-navigating');
     completeSharedTitle(); cleanupPageLoader();
     if (navIndicatorPending) { navIndicatorPending = false; refreshNavIndicator(); }
   });
-  swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); closeSearchOverlay(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
+  swup.hooks.on('visit:fail', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:abort', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); });
+  swup.hooks.on('visit:start', () => { root.classList.add('is-swup-navigating'); articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); closeSearchOverlay(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
 }
 
 window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
