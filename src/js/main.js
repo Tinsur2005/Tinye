@@ -318,45 +318,18 @@ function initializeHeader() {
     const searchButton = event.target.closest('.search-toggle');
     const mobileSearch = event.target.closest('.mobile-search-link');
     if (searchButton || mobileSearch) {
-      if (mobileSearch) event.preventDefault();
-      const panel = document.getElementById('search-panel');
-      if (!panel) { showToast('当前页面没有可筛选的文章列表'); return; }
-      const open = mobileSearch ? true : !panel.classList.contains('is-open');
-      panel.classList.toggle('is-open', open);
-      document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', String(open)));
-      if (open) {
-        document.getElementById('mobile-menu')?.classList.remove('is-open');
-        setMorphDrawer(false);
-        window.setTimeout(() => document.getElementById('search-input')?.focus(), 0);
-      }
+      event.preventDefault();
+      document.getElementById('mobile-menu')?.classList.remove('is-open');
+      setMorphDrawer(false);
+      openSearchOverlay();
     }
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-      document.getElementById('search-panel')?.classList.remove('is-open');
-      document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
       document.getElementById('mobile-menu')?.classList.remove('is-open');
       setMorphDrawer(false);
       closeNavSubmenus();
     }
-  });
-  document.getElementById('search-form')?.addEventListener('submit', event => {
-    event.preventDefault();
-    const query = document.getElementById('search-input')?.value.trim().toLocaleLowerCase() || '';
-    const list = document.querySelector('[data-post-list]');
-    const posts = [...document.querySelectorAll('[data-post-list] .post')];
-    if (!posts.length || !list) { showToast('当前页面没有可筛选的文章'); return; }
-    let count = 0;
-    refreshPostList(list, () => {
-      posts.forEach(post => {
-        const match = postSearchMatches(post, query);
-        post.hidden = !match;
-        if (match) count += 1;
-      });
-    }, { showEmpty: true, ghost: true, duration: 440 });
-    showToast(query ? `当前页找到 ${count} 篇匹配文章` : '已显示当前页全部文章');
-    document.getElementById('main-content')?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-    document.getElementById('search-panel')?.classList.remove('is-open');
   });
   document.getElementById('back-to-top')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }));
   window.addEventListener('scroll', () => document.getElementById('back-to-top')?.classList.toggle('is-visible', scrollY > 700), { passive: true });
@@ -1494,6 +1467,336 @@ function initializeImageLightbox() {
   });
 }
 
+let searchOverlay = null;
+let searchForm = null;
+let searchInput = null;
+let searchScope = null;
+let searchStatus = null;
+let searchResults = null;
+let searchCloseButton = null;
+let searchCloseTimer = 0;
+let searchDebounceTimer = 0;
+let searchRequestId = 0;
+let searchAbortController = null;
+let searchLastFocused = null;
+let searchIndexCache = null;
+const SEARCH_SCORE_LABELS = { post: '文章', user: '用户', category: '分类', tag: '标签' };
+
+function showSearchHint() {
+  if (!searchStatus || !searchResults) return;
+  searchStatus.textContent = '输入关键词搜索全站内容';
+  searchResults.replaceChildren();
+}
+
+function readSearchIndex() {
+  if (searchIndexCache) return searchIndexCache;
+  const template = document.getElementById('tinye-search-index');
+  const source = template?.content || template;
+  const read = selector => source ? [...source.querySelectorAll(selector)].map(node => ({ ...node.dataset })) : [];
+  const posts = read('[data-search-post]').map(item => ({
+    title: item.title || '',
+    excerpt: item.excerpt || '',
+    permalink: item.permalink || '#',
+    date: item.date || '',
+    author: item.author || '',
+    authorPermalink: item.authorPermalink || '',
+    authorAvatar: item.authorAvatar || '',
+    authorBio: item.authorBio || '',
+  }));
+  const categories = read('[data-search-category]').map(item => ({
+    title: item.title || '',
+    description: item.description || '',
+    permalink: item.permalink || '#',
+    count: item.count || '0',
+  }));
+  const tags = read('[data-search-tag]').map(item => ({
+    title: item.title || '',
+    permalink: item.permalink || '#',
+    count: item.count || '0',
+  }));
+  const users = [];
+  const seenUsers = new Set();
+  posts.forEach(post => {
+    if (!post.author) return;
+    const key = post.authorPermalink || post.author;
+    if (seenUsers.has(key)) return;
+    seenUsers.add(key);
+    users.push({
+      title: post.author,
+      permalink: post.authorPermalink || '#',
+      avatar: post.authorAvatar,
+      bio: post.authorBio,
+    });
+  });
+  searchIndexCache = { posts, categories, tags, users };
+  return searchIndexCache;
+}
+
+function plainTextFromHtml(value) {
+  if (!value) return '';
+  const text = /[<&]/.test(value) ? (new DOMParser().parseFromString(value, 'text/html').body.textContent || '') : value;
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function appendHighlightedText(container, text, keyword) {
+  const terms = keyword.trim().split(/\s+/).filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!terms.length) { container.textContent = text; return; }
+  const pattern = new RegExp(`(${terms.join('|')})`, 'gi');
+  let lastIndex = 0;
+  let match;
+  while ((match = pattern.exec(text))) {
+    if (match.index > lastIndex) container.append(document.createTextNode(text.slice(lastIndex, match.index)));
+    const mark = document.createElement('mark');
+    mark.textContent = match[0];
+    container.append(mark);
+    lastIndex = match.index + match[0].length;
+    if (!match[0]) pattern.lastIndex += 1;
+  }
+  if (lastIndex < text.length) container.append(document.createTextNode(text.slice(lastIndex)));
+}
+
+function createSearchResultElement({ href, title, excerpt, badge, avatar, meta = [], keyword }) {
+  const element = document.createElement(href ? 'a' : 'div');
+  element.className = 'search-result';
+  element.setAttribute('role', 'listitem');
+  if (href) element.href = href;
+  if (avatar) {
+    const image = document.createElement('img');
+    image.className = 'search-result-avatar';
+    image.src = avatar;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.onerror = () => { image.onerror = null; image.src = '/themes/Tinye/assets/images/avatar.svg'; };
+    element.append(image);
+  } else if (badge) {
+    const label = document.createElement('span');
+    label.className = 'search-result-badge';
+    label.textContent = badge;
+    element.append(label);
+  }
+  const content = document.createElement('div');
+  content.className = 'search-result-content';
+  const heading = document.createElement('h3');
+  heading.className = 'search-result-title';
+  appendHighlightedText(heading, title, keyword);
+  content.append(heading);
+  if (excerpt) {
+    const paragraph = document.createElement('p');
+    paragraph.className = 'search-result-excerpt';
+    appendHighlightedText(paragraph, excerpt, keyword);
+    content.append(paragraph);
+  }
+  if (meta.length) {
+    const metaRow = document.createElement('div');
+    metaRow.className = 'search-result-meta';
+    meta.forEach(item => {
+      const span = document.createElement('span');
+      span.textContent = item;
+      metaRow.append(span);
+    });
+    content.append(metaRow);
+  }
+  element.append(content);
+  return element;
+}
+
+function renderSearchEmpty(keyword, type) {
+  searchResults.replaceChildren();
+  const label = SEARCH_SCORE_LABELS[type] || '内容';
+  searchStatus.textContent = `找到 0 条${label}结果`;
+  const empty = document.createElement('div');
+  empty.className = 'search-empty';
+  empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4M8.5 11h5"/></svg>';
+  const text = document.createElement('span');
+  text.textContent = `没有找到与“${keyword.trim()}”相关的${label}`;
+  empty.append(text);
+  searchResults.append(empty);
+}
+
+function renderSearchLoading(type) {
+  searchResults.replaceChildren();
+  searchStatus.textContent = `正在搜索${SEARCH_SCORE_LABELS[type] || '内容'}…`;
+}
+
+function renderSearchResults(type, items, keyword) {
+  if (!items.length) { renderSearchEmpty(keyword, type); return; }
+  searchStatus.textContent = `找到 ${items.length} 条${SEARCH_SCORE_LABELS[type] || '内容'}结果`;
+  searchResults.replaceChildren(...items.map(item => {
+    if (type === 'post') {
+      return createSearchResultElement({
+        href: item.permalink,
+        title: item.title,
+        excerpt: item.excerpt,
+        badge: '文章',
+        meta: item.meta || [item.author, item.date].filter(Boolean),
+        keyword,
+      });
+    }
+    if (type === 'user') {
+      return createSearchResultElement({
+        href: item.permalink,
+        title: item.title,
+        excerpt: item.bio || '查看该用户发布的内容',
+        avatar: item.avatar,
+        meta: item.permalink ? [`@${item.permalink.split('/').filter(Boolean).pop() || item.title}`] : [],
+        keyword,
+      });
+    }
+    if (type === 'category') {
+      return createSearchResultElement({
+        href: item.permalink,
+        title: item.title,
+        excerpt: item.description || '查看文章分类下的全部内容',
+        badge: '分类',
+        meta: [`${item.count || 0} 篇文章`],
+        keyword,
+      });
+    }
+    return createSearchResultElement({
+      href: item.permalink,
+      title: item.title,
+      excerpt: '查看该标签下的全部内容',
+      badge: '#',
+      meta: [`${item.count || 0} 篇文章`],
+      keyword,
+    });
+  }));
+}
+
+async function fetchSearchPostHits(keyword) {
+  searchAbortController?.abort();
+  searchAbortController = new AbortController();
+  const response = await fetch('/apis/api.halo.run/v1alpha1/indices/-/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keyword, limit: 30, highlightPreTag: '<mark>', highlightPostTag: '</mark>' }),
+    signal: searchAbortController.signal,
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  return (data.hits || [])
+    .filter(hit => !hit.type || hit.type === 'post.content.halo.run')
+    .map(hit => {
+      let excerpt = plainTextFromHtml(hit.description || hit.content || '');
+      if (excerpt.length > 170) excerpt = `${excerpt.slice(0, 170)}…`;
+      const meta = [hit.ownerName, hit.creationTimestamp ? String(hit.creationTimestamp).slice(0, 10) : ''].filter(Boolean);
+      return {
+        title: plainTextFromHtml(hit.title || ''),
+        excerpt,
+        permalink: hit.permalink || '#',
+        meta,
+      };
+    });
+}
+
+async function runGlobalSearch(value) {
+  const keyword = (value ?? searchInput?.value ?? '').trim();
+  const type = searchScope?.value || 'post';
+  if (!keyword) { searchAbortController?.abort(); searchRequestId += 1; showSearchHint(); return; }
+  const requestId = ++searchRequestId;
+  if (type !== 'post') {
+    searchAbortController?.abort();
+    const index = readSearchIndex();
+    const lower = keyword.toLocaleLowerCase();
+    const matches = list => list.filter(item => Object.values(item).join(' ').toLocaleLowerCase().includes(lower));
+    if (type === 'user') renderSearchResults('user', matches(index.users), keyword);
+    else if (type === 'category') renderSearchResults('category', matches(index.categories), keyword);
+    else renderSearchResults('tag', matches(index.tags), keyword);
+    return;
+  }
+  renderSearchLoading('post');
+  try {
+    const hits = await fetchSearchPostHits(keyword);
+    if (requestId !== searchRequestId) return;
+    renderSearchResults('post', hits, keyword);
+  } catch (error) {
+    if (error?.name === 'AbortError' || requestId !== searchRequestId) return;
+    const index = readSearchIndex();
+    const lower = keyword.toLocaleLowerCase();
+    const fallback = index.posts
+      .filter(post => [post.title, post.excerpt, post.author].join(' ').toLocaleLowerCase().includes(lower))
+      .map(post => ({ ...post, meta: [post.author, post.date].filter(Boolean) }));
+    renderSearchResults('post', fallback, keyword);
+  }
+}
+
+function openSearchOverlay() {
+  if (!searchOverlay) initializeSearchOverlay();
+  if (!searchOverlay) return;
+  clearTimeout(searchCloseTimer);
+  searchLastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  searchOverlay.hidden = false;
+  searchOverlay.setAttribute('aria-hidden', 'false');
+  root.classList.add('search-overlay-open');
+  document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'true'));
+  void searchOverlay.offsetWidth;
+  searchOverlay.classList.add('is-open');
+  window.setTimeout(() => {
+    searchInput?.focus({ preventScroll: true });
+    searchInput?.select();
+  }, 30);
+  if (searchInput?.value.trim()) runGlobalSearch(searchInput.value);
+  else showSearchHint();
+}
+
+function closeSearchOverlay(immediate = false) {
+  if (!searchOverlay || searchOverlay.hidden) return;
+  clearTimeout(searchCloseTimer);
+  searchAbortController?.abort();
+  searchRequestId += 1;
+  root.classList.remove('search-overlay-open');
+  searchOverlay.classList.remove('is-open');
+  document.querySelectorAll('.search-toggle').forEach(button => button.setAttribute('aria-expanded', 'false'));
+  const finish = () => {
+    if (!searchOverlay || searchOverlay.classList.contains('is-open')) return;
+    searchOverlay.hidden = true;
+    searchOverlay.setAttribute('aria-hidden', 'true');
+    searchLastFocused?.focus?.({ preventScroll: true });
+    searchLastFocused = null;
+  };
+  if (immediate || reducedMotion.matches) finish();
+  else searchCloseTimer = window.setTimeout(finish, 220);
+}
+
+function initializeSearchOverlay() {
+  searchOverlay = document.getElementById('search-overlay');
+  if (!searchOverlay) return;
+  searchForm = document.getElementById('search-form');
+  searchInput = document.getElementById('search-input');
+  searchScope = document.getElementById('search-scope');
+  searchStatus = document.getElementById('search-status');
+  searchResults = document.getElementById('search-results');
+  searchCloseButton = searchOverlay.querySelector('.search-overlay-close');
+  searchForm?.addEventListener('submit', event => {
+    event.preventDefault();
+    clearTimeout(searchDebounceTimer);
+    runGlobalSearch(searchInput?.value || '');
+  });
+  searchInput?.addEventListener('input', () => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = window.setTimeout(() => runGlobalSearch(searchInput.value), 260);
+  });
+  searchScope?.addEventListener('change', () => {
+    clearTimeout(searchDebounceTimer);
+    runGlobalSearch(searchInput?.value || '');
+  });
+  searchOverlay.addEventListener('click', event => {
+    if (event.target === searchOverlay) closeSearchOverlay();
+  });
+  searchCloseButton?.addEventListener('click', () => closeSearchOverlay());
+  searchResults?.addEventListener('click', event => {
+    if (event.target.closest('a.search-result')) closeSearchOverlay();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && searchOverlay && !searchOverlay.hidden) {
+      event.preventDefault();
+      closeSearchOverlay();
+    }
+  });
+}
+
 function initializeLatestCommentPreviews() {
   document.querySelectorAll('.latest-text').forEach(el => {
     if (el.dataset.commentPreviewReady === 'true') return;
@@ -1908,15 +2211,9 @@ async function loadMore(button) {
     if (!incoming.length) throw new Error('empty page');
     const shell = postListShell(list);
     const beforeHeight = shell.getBoundingClientRect().height;
-    const query = document.getElementById('search-input')?.value.trim().toLocaleLowerCase() || '';
     const added = incoming.map(item => { const node = document.importNode(item, true); list.append(node); return node; });
-    const visibleAdded = [];
-    added.forEach(post => {
-      const isPost = post.classList.contains('post');
-      const match = !isPost || postSearchMatches(post, query);
-      post.hidden = !match;
-      if (match) visibleAdded.push(post);
-    });
+    const visibleAdded = added;
+    added.forEach(post => { post.hidden = false; });
     observeLazyImages(added, pageAbort.signal);
     const empty = shell.querySelector('[data-post-empty]');
     if (empty && visibleAdded.length) empty.hidden = true;
@@ -2047,7 +2344,7 @@ function initializeSwup() {
   });
   swup.hooks.on('visit:fail', () => { cancelSharedTitle(); cleanupPageLoader(); });
   swup.hooks.on('visit:abort', () => { cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
+  swup.hooks.on('visit:start', () => { articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); closeSearchOverlay(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
 }
 
 window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
@@ -2104,6 +2401,7 @@ document.addEventListener('click', event => {
 });
 
 initializeHeader();
+initializeSearchOverlay();
 initializeImageLightbox();
 initializeNavMorph();
 initializeSwup();

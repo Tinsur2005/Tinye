@@ -60,7 +60,7 @@
         </div>
       </th:block>
       <div class="nav-actions">
-        <button class="icon-button search-toggle" th:if="${theme.config.navigation.show_search}" type="button" aria-label="搜索当前页文章" aria-expanded="false" aria-controls="search-panel"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
+        <button class="icon-button search-toggle" th:if="${theme.config.navigation.show_search}" type="button" aria-label="全站搜索" aria-expanded="false" aria-controls="search-overlay"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
         <button class="icon-button theme-toggle" th:if="${theme.config.appearance.allow_theme_toggle}" type="button" aria-label="切换深色模式"><svg class="icon theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg></button>
         <div class="nav-user">
           <a class="user-entry" sec:authorize="isAnonymous()" th:href="@{/login}" th:attr="data-login-mode=${!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect'}" aria-label="登录" title="登录"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></a>
@@ -98,13 +98,40 @@
           </th:block>
         </th:block>
       </div>
-      <a href="#main-content" class="mobile-search-link" th:if="${theme.config.navigation.show_search}">搜索当前页</a>
+      <a href="#search-overlay" class="mobile-search-link" th:if="${theme.config.navigation.show_search}">搜索</a>
     </div></div>
   </div>
-  <div class="search-panel container" id="search-panel" th:if="${theme.config.navigation.show_search}">
-    <div class="search-panel-inner"><form class="search-form" id="search-form" role="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><label class="skip-link" for="search-input">输入文章关键词</label><input id="search-input" type="search" placeholder="输入当前页标题、标签或分类关键词" autocomplete="off" /><button class="button button-primary" type="submit">搜索</button></form></div>
-  </div>
 </header>
+<th:block th:if="${theme.config.navigation.show_search}">
+  <template id="tinye-search-index">
+    <span data-search-category th:if="${category.spec.hideFromList != true}" th:each="category : ${categoryFinder.listAll()}" th:data-title="${category.spec.displayName}" th:data-description="${category.spec.description}" th:data-permalink="${category.status.permalink}" th:data-count="${category.postCount}"></span>
+    <span data-search-tag th:each="tag : ${tagFinder.listAll()}" th:data-title="${tag.spec.displayName}" th:data-permalink="${tag.status.permalink}" th:data-count="${tag.postCount}"></span>
+    <span data-search-post th:each="post : ${postFinder.listAll()}" th:data-title="${post.spec.title}" th:data-excerpt="${post.status.excerpt}" th:data-permalink="${post.status.permalink}" th:data-date="${post.spec.publishTime != null ? #temporals.format(post.spec.publishTime, 'yyyy-MM-dd') : ''}" th:data-author="${post.owner.displayName}" th:data-author-permalink="${post.owner.permalink}" th:data-author-avatar="${!#strings.isEmpty(post.owner.avatar) ? post.owner.avatar : theme.config.hero.avatar}" th:data-author-bio="${post.owner.bio}"></span>
+  </template>
+  <div class="search-overlay" id="search-overlay" hidden aria-hidden="true">
+    <div class="search-overlay-panel" role="dialog" aria-modal="true" aria-label="全站搜索">
+      <form class="search-overlay-form" id="search-form" role="search">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <label class="skip-link" for="search-input">全站搜索关键词</label>
+        <input id="search-input" type="search" placeholder="搜索文章、用户、分类或标签…" autocomplete="off" enterkeyhint="search" />
+        <label class="search-scope" aria-label="搜索范围">
+          <select id="search-scope" aria-label="搜索范围">
+            <option value="post" selected>文章</option>
+            <option value="user">用户</option>
+            <option value="category">分类</option>
+            <option value="tag">标签</option>
+          </select>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </label>
+      </form>
+      <div class="search-overlay-body">
+        <div class="search-status" id="search-status">输入关键词搜索全站内容</div>
+        <div class="search-results" id="search-results" role="list"></div>
+      </div>
+    </div>
+    <button class="search-overlay-close" type="button" aria-label="关闭搜索" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+</th:block>
 <div id="swup" class="transition-fade" data-page="{{page}}"><slot /></div>
 <footer class="footer">
   <div class="footer-main container" th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo},brandLogoDark=${!#strings.isEmpty(theme.config.navigation.brand_logo_dark) ? theme.config.navigation.brand_logo_dark : (!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.darkLogo)}">
