@@ -187,7 +187,15 @@ let navIndicatorReady = false;
 let navIndicatorPending = false;
 
 function refreshNavIndicator(animate = navIndicatorReady) {
-  document.querySelectorAll('.site-header .navbar .nav-links').forEach(group => {
+  const groups = [...document.querySelectorAll('.site-header .navbar .nav-links')];
+  const previousIndicator = document.querySelector('.site-header .navbar .nav-indicator.is-visible');
+  const previousGroup = previousIndicator?.closest('.nav-links') || null;
+  let previousRect = null;
+  if (previousIndicator) {
+    const rect = previousIndicator.getBoundingClientRect();
+    if (rect.width > 0) previousRect = { left: rect.left, width: rect.width };
+  }
+  groups.forEach(group => {
     let indicator = [...group.children].find(child => child.classList?.contains('nav-indicator'));
     if (!indicator) {
       indicator = document.createElement('span');
@@ -208,23 +216,40 @@ function refreshNavIndicator(animate = navIndicatorReady) {
       }
     }
     if (!activeLink || activeLink.hidden || group.offsetParent === null) {
-      indicator.classList.remove('is-visible');
+      if (indicator.classList.contains('is-visible')) {
+        indicator.classList.add('is-instant');
+        indicator.classList.remove('is-visible');
+        void indicator.offsetWidth;
+        indicator.classList.remove('is-instant');
+      }
       return;
     }
     const groupRect = group.getBoundingClientRect();
     const linkRect = activeLink.getBoundingClientRect();
     const left = linkRect.left - groupRect.left;
+    if (animate && previousRect && previousGroup && previousGroup !== group) {
+      const startLeft = previousRect.left - groupRect.left;
+      indicator.classList.add('is-visible', 'is-instant');
+      indicator.style.width = `${previousRect.width}px`;
+      indicator.style.transform = `translate3d(${startLeft}px,0,0)`;
+      void indicator.offsetWidth;
+      indicator.classList.remove('is-instant');
+      indicator.style.width = `${linkRect.width}px`;
+      indicator.style.transform = `translate3d(${left}px,0,0)`;
+      return;
+    }
     if (!animate) indicator.classList.add('is-instant');
     indicator.style.width = `${linkRect.width}px`;
     indicator.style.transform = `translate3d(${left}px,0,0)`;
     indicator.classList.add('is-visible');
     if (!animate) {
-      indicator.getBoundingClientRect();
+      void indicator.offsetWidth;
       indicator.classList.remove('is-instant');
     }
   });
   navIndicatorReady = true;
 }
+
 function syncActiveNavigation() {
   const current = location.pathname.replace(/\/$/, '') || '/';
   document.querySelectorAll('.navbar a[href],.morph-links a[href],.morph-drawer a[href]').forEach(link => {
