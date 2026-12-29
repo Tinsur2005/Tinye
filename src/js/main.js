@@ -12,6 +12,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const supportsViewTransition = 'startViewTransition' in document;
 let swup = null;
 let refreshNavMorph = null;
+let prepareNavMorphForNavigation = null;
+let lockNavMorphForSharedTitle = null;
+let settleNavMorphAfterSharedTitle = null;
+let getNavMorphLandingTop = null;
+let navTransitionLayer = null;
 let pageAbort = null;
 let sharedTitle = null;
 let sharedTitleLink = null;
@@ -218,7 +223,6 @@ function refreshNavIndicator(animate = navIndicatorReady) {
   });
   navIndicatorReady = true;
 }
-
 function syncActiveNavigation() {
   const current = location.pathname.replace(/\/$/, '') || '/';
   document.querySelectorAll('.navbar a[href],.morph-links a[href],.morph-drawer a[href]').forEach(link => {
@@ -383,22 +387,11 @@ function initializeNavMorph() {
     drawerInner.append(clone);
   });
   drawer.append(drawerInner); outer.append(capsule); outer.append(drawer); body.append(outer);
-  let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false;
+  let baseTop = 0, baseWidth = 0, baseHeight = 0, targetWidth = 0, targetHeight = 0, ticking = false, locked = false, lastRaw = 0;
   const start = 36, end = 150;
   function measure() { const rect = navbar.getBoundingClientRect(); baseTop = rect.top + scrollY; baseWidth = rect.width; baseHeight = rect.height; targetWidth = capsule.offsetWidth; targetHeight = capsule.offsetHeight; }
-  function update() {
-    ticking = false;
-    const y = scrollY;
-    if (y <= start) {
-      if (drawer.classList.contains('is-open')) setMorphDrawer(false);
-      if (outer.classList.contains('is-active')) closeNavSubmenus();
-      outer.classList.remove('is-active'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
-      navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false; return;
-    }
-    if (!outer.classList.contains('is-active')) closeNavSubmenus();
-    outer.classList.add('is-active'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
-    navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
-    const raw = Math.min(1, Math.max(0, (y - start) / (end - start)));
+  function applyMorphState(raw) {
+    lastRaw = raw;
     const eased = raw * raw * (3 - 2 * raw);
     const width = baseWidth + (targetWidth - baseWidth) * eased;
     const height = baseHeight + (targetHeight - baseHeight) * eased;
@@ -412,8 +405,120 @@ function initializeNavMorph() {
     capsule.style.transform = `translate(-50%,-50%) translateY(${(1 - eased) * 6}px)`;
     capsule.inert = raw <= .4; capsule.setAttribute('aria-hidden', String(raw <= .4));
   }
-  const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  refreshNavMorph = () => { measure(); update(); };
+  function update() {
+    ticking = false;
+    if (locked) return;
+    const y = scrollY;
+    if (y <= start) {
+      lastRaw = 0;
+      if (drawer.classList.contains('is-open')) setMorphDrawer(false);
+      if (outer.classList.contains('is-active')) closeNavSubmenus();
+      outer.classList.remove('is-active', 'is-glass'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
+      navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false; return;
+    }
+    if (!outer.classList.contains('is-active')) closeNavSubmenus();
+    outer.classList.add('is-active'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
+    navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
+    applyMorphState(Math.min(1, Math.max(0, (y - start) / (end - start))));
+  }
+  const request = () => { if (!ticking && !locked) { ticking = true; requestAnimationFrame(update); } };
+  refreshNavMorph = () => { locked = false; outer.classList.remove('is-glass'); measure(); update(); };
+
+  function animateOuterToExpanded(duration) {
+    return new Promise(resolve => {
+      measure();
+      const fromRaw = lastRaw;
+      const fromTop = parseFloat(outer.style.top) || outer.getBoundingClientRect().top;
+      const toTop = Math.max(0, baseTop);
+      const startedAt = performance.now();
+      const tick = now => {
+        const t = duration > 0 ? Math.min(1, (now - startedAt) / duration) : 1;
+        const eased = 1 - Math.pow(1 - t, 3);
+        applyMorphState(fromRaw * (1 - eased));
+        outer.style.top = `${fromTop + (toTop - fromTop) * eased}px`;
+        if (t < 1) { requestAnimationFrame(tick); return; }
+        resolve();
+      };
+      if (duration > 0) requestAnimationFrame(tick);
+      else tick(startedAt + 1);
+    });
+  }
+
+  function finishExpandedVisual() {
+    outer.classList.remove('is-active', 'is-glass'); outer.setAttribute('aria-hidden', 'true'); outer.inert = true;
+    navbar.style.visibility = ''; navbar.removeAttribute('aria-hidden'); navbar.inert = false;
+    locked = false; lastRaw = 0;
+  }
+
+  function pinExpandedOverlay(rect) {
+    lastRaw = 0;
+    outer.classList.add('is-active', 'is-glass'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
+    Object.assign(outer.style, { width: `${rect.width}px`, height: `${rect.height}px`, top: `${rect.top}px`, left: `${rect.left}px`, borderRadius: '0px' });
+    surface.style.opacity = '0';
+    originalLayer.style.opacity = '1'; originalLayer.style.transform = 'scale(1)'; originalLayer.inert = false;
+    capsule.style.opacity = '0'; capsule.style.transform = 'translate(-50%,-50%) translateY(6px)'; capsule.inert = true; capsule.setAttribute('aria-hidden', 'true');
+    navbar.style.visibility = 'hidden'; navbar.setAttribute('aria-hidden', 'true'); navbar.inert = true;
+  }
+
+  prepareNavMorphForNavigation = () => new Promise(resolve => {
+    if (locked || !outer.classList.contains('is-active') || scrollY <= start) { resolve(false); return; }
+    measure();
+    const raw = Math.min(1, Math.max(0, (scrollY - start) / (end - start)));
+    const duration = reducedMotion.matches ? 0 : Math.round(340 + raw * 140);
+    locked = true;
+    ticking = false;
+    closeNavSubmenus();
+    outer.classList.add('is-glass');
+    originalLayer.inert = false;
+    animateOuterToExpanded(duration).then(() => resolve(true));
+  });
+
+  lockNavMorphForSharedTitle = () => {
+    if (reducedMotion.matches) return false;
+    if (locked) return true;
+    measure();
+    ticking = false;
+    closeNavSubmenus();
+    if (!outer.classList.contains('is-active')) pinExpandedOverlay(navbar.getBoundingClientRect());
+    outer.classList.add('is-active', 'is-glass'); outer.setAttribute('aria-hidden', 'false'); outer.inert = false;
+    locked = true;
+    return true;
+  };
+
+  getNavMorphLandingTop = () => {
+    if (!locked || !outer.classList.contains('is-active')) return null;
+    return outer.getBoundingClientRect().bottom + 18;
+  };
+
+  settleNavMorphAfterSharedTitle = () => new Promise(resolve => {
+    if (!locked) {
+      if (!reducedMotion.matches && scrollY > 0) window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      resolve(false);
+      return;
+    }
+    const duration = reducedMotion.matches ? 0 : 460;
+    if (scrollY > 0) {
+      try { window.scrollTo({ top: 0, left: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth' }); }
+      catch { window.scrollTo(0, 0); }
+    }
+    animateOuterToExpanded(duration).then(() => {
+      const waitStartedAt = performance.now();
+      const check = () => {
+        if (Math.abs(scrollY) <= 1 || performance.now() - waitStartedAt > 700) {
+          if (Math.abs(scrollY) > 1) {
+            try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+            catch { window.scrollTo(0, 0); }
+          }
+          finishExpandedVisual();
+          resolve(true);
+          return;
+        }
+        requestAnimationFrame(check);
+      };
+      check();
+    });
+  });
+
   measure(); update(); updateThemeButtons(); hideUnavailablePluginLinks();
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', () => { measure(); request(); }, { passive: true });
@@ -1773,7 +1878,9 @@ function captureSharedTitle(link, sourceLink = link) {
 }
 
 function articleLandingTop() {
-  return innerWidth <= 600 ? 68 : 76;
+  const base = innerWidth <= 600 ? 68 : 76;
+  const lockedTop = getNavMorphLandingTop?.();
+  return Math.max(base, lockedTop == null ? 0 : Math.ceil(lockedTop));
 }
 
 function scrollToArticleLanding() {
@@ -1788,6 +1895,7 @@ function scrollToArticleLanding() {
 function settleArticleToTop() {
   if (!articleLandingActive) return;
   articleLandingActive = false;
+  if (settleNavMorphAfterSharedTitle) { void settleNavMorphAfterSharedTitle(); return; }
   if (reducedMotion.matches || scrollY <= 0) return;
   window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
 }
@@ -1973,6 +2081,23 @@ function isGatewayPageUrl(url) {
   }
 }
 
+function syncNavTransitionLayer() {
+  if (navTransitionLayer) navTransitionLayer.style.viewTransitionName = '';
+  navTransitionLayer = null;
+  if (!supportsViewTransition || !swup?.options.native) return;
+  const morph = document.querySelector('.navbar-morph');
+  const header = document.querySelector('.site-header');
+  const layer = morph?.classList.contains('is-active') ? morph : header;
+  if (!layer) return;
+  layer.style.viewTransitionName = 'tinye-nav';
+  navTransitionLayer = layer;
+}
+
+function clearNavTransitionLayer() {
+  if (navTransitionLayer) navTransitionLayer.style.viewTransitionName = '';
+  navTransitionLayer = null;
+}
+
 function initializeSwup() {
   if (body.dataset.swupEnabled !== 'true') return;
   swup = new Swup({
@@ -2008,12 +2133,13 @@ function initializeSwup() {
     root.style.scrollBehavior = 'auto';
     try {
       if (sharedTitle && !visit.to.hash && scrollToArticleLanding()) {
-        refreshNavMorph?.();
+        syncNavTransitionLayer();
         return true;
       }
       articleLandingActive = false;
       const result = defaultHandler(visit, args);
       refreshNavMorph?.();
+      syncNavTransitionLayer();
       return result;
     }
     finally {
@@ -2021,7 +2147,15 @@ function initializeSwup() {
       root.classList.remove('is-instant-scroll');
     }
   });
-  swup.hooks.before('visit:transition', async visit => { await waitForSlowPage(visit); });
+  swup.hooks.before('visit:transition', async visit => {
+    await waitForSlowPage(visit);
+    if (visit.animation?.animate !== false && !visit.to.hash && !sharedTitle) {
+      await prepareNavMorphForNavigation?.(visit);
+    }
+    if (visit.animation?.native && visit.animation?.animate !== false && !visit.to.hash) {
+      syncNavTransitionLayer();
+    }
+  });
   swup.hooks.on('page:view', () => {
     if (loaderVisit && loaderUsesNativeTransition) hidePageLoaderInstant();
     initializePage(true);
@@ -2031,10 +2165,11 @@ function initializeSwup() {
     root.classList.remove('is-swup-navigating');
     completeSharedTitle(); cleanupPageLoader();
     if (navIndicatorPending) { navIndicatorPending = false; refreshNavIndicator(); }
+    clearNavTransitionLayer();
   });
-  swup.hooks.on('visit:fail', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:abort', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); });
-  swup.hooks.on('visit:start', () => { root.classList.add('is-swup-navigating'); articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); });
+  swup.hooks.on('visit:fail', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); clearNavTransitionLayer(); refreshNavMorph?.(); });
+  swup.hooks.on('visit:abort', () => { root.classList.remove('is-swup-navigating'); cancelSharedTitle(); cleanupPageLoader(); clearNavTransitionLayer(); refreshNavMorph?.(); });
+  swup.hooks.on('visit:start', visit => { clearNavTransitionLayer(); root.classList.add('is-swup-navigating'); articleLandingActive = false; navIndicatorPending = false; closeImageLightbox(true); document.getElementById('mobile-menu')?.classList.remove('is-open'); setMorphDrawer(false); closeNavSubmenus(); if (sharedTitle && !visit.to.hash) lockNavMorphForSharedTitle?.(); });
 }
 
 window.addEventListener('resize', () => refreshNavIndicator(false), { passive: true });
@@ -2048,6 +2183,26 @@ if (body.dataset.preload === 'true') {
     prefetched.add(link.href); const prefetch = document.createElement('link'); prefetch.rel = 'prefetch'; prefetch.href = link.href; document.head.append(prefetch);
   }, { passive: true });
 }
+
+document.addEventListener('click', event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  let titleSource = event.target.closest('a[data-post-title]');
+  let titleRef = titleSource;
+  if (!titleSource) {
+    titleSource = event.target.closest('a.post-cover, a.read-more')?.closest('.post')?.querySelector('a[data-post-title]');
+    titleRef = titleSource;
+  }
+  if (!titleSource) {
+    titleSource = event.target.closest('.latest-item a');
+    titleRef = titleSource;
+  }
+  if (!titleSource) {
+    const navLink = event.target.closest('.post-nav a');
+    titleSource = navLink?.querySelector('strong');
+    titleRef = navLink;
+  }
+  if (titleSource && titleRef) captureSharedTitle(titleSource, titleRef);
+}, { capture: true });
 
 document.addEventListener('click', event => {
   const logoutTrigger = event.target.closest('a[data-logout]');
@@ -2071,22 +2226,6 @@ document.addEventListener('click', event => {
       return;
     }
   }
-  let titleSource = event.target.closest('a[data-post-title]');
-  let titleRef = titleSource;
-  if (!titleSource) {
-    titleSource = event.target.closest('a.post-cover, a.read-more')?.closest('.post')?.querySelector('a[data-post-title]');
-    titleRef = titleSource;
-  }
-  if (!titleSource) {
-    titleSource = event.target.closest('.latest-item a');
-    titleRef = titleSource;
-  }
-  if (!titleSource) {
-    const navLink = event.target.closest('.post-nav a');
-    titleSource = navLink?.querySelector('strong');
-    titleRef = navLink;
-  }
-  if (titleSource && titleRef) captureSharedTitle(titleSource, titleRef);
   const more = event.target.closest('[data-load-more]'); if (more) { event.preventDefault(); loadMore(more); }
 });
 
