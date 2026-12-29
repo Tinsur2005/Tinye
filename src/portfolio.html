@@ -24,7 +24,7 @@
           <div class="project-meta"><span class="project-chip" th:text="${project.platform != null ? (platformLabels[project.platform] ?: project.platform) : 'other'}">平台</span><span class="project-chip" th:text="${project.type != null ? (typeLabels[project.type] ?: project.type) : 'other'}">类型</span><span class="project-chip" th:if="${project.featured}">推荐</span></div>
           <h2><a th:href="@{'/portfolio/' + ${project.slug}}" th:text="${project.title}">项目标题</a></h2>
           <p class="project-description" th:text="${project.summary}">项目简介</p>
-          <div class="project-tech"><a th:each="stack : ${project.techStacks}" th:href="@{/portfolio(tag=${stack})}" th:text="${stack}">Java</a><a th:each="tag : ${project.tags}" th:href="@{/portfolio(tag=${tag})}" th:text="|# ${tag}|">标签</a></div>
+          <div class="project-tech"><a class="project-tech-item" th:each="stack : ${project.techStacks}" th:href="@{/portfolio(tag=${stack})}" th:text="${stack}">Java</a><a class="project-tech-tag" th:each="tag : ${project.tags}" th:href="@{/portfolio(tag=${tag})}" th:text="|# ${tag}|">标签</a></div>
           <div class="project-actions"><a th:href="@{'/portfolio/' + ${project.slug}}">项目详情</a><a th:if="${!#strings.isEmpty(project.repoUrl)}" th:href="${project.repoUrl}" target="_blank" rel="noopener">仓库</a><a th:if="${!#strings.isEmpty(project.demoUrl)}" th:href="${project.demoUrl}" target="_blank" rel="noopener">演示</a></div>
         </div>
       </article>
