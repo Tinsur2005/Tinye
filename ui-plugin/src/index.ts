@@ -1,5 +1,6 @@
+import { createInput } from "@formkit/vue";
 import { definePlugin } from "@halo-dev/ui-shared";
-import { markRaw } from "vue";
+import { defineAsyncComponent, markRaw } from "vue";
 import TinyeDependencyWidget from "./components/TinyeDependencyWidget.vue";
 import DependencyView from "./views/DependencyView.vue";
 import UcRedirect from "./uc/UcRedirect.vue";
@@ -7,6 +8,13 @@ import "./style.css";
 
 export default definePlugin({
   components: {},
+  formkit: {
+    inputs: {
+      tinyeIconSelect: createInput(
+        defineAsyncComponent(() => import("./components/TinyeIconSelect.vue"))
+      ),
+    },
+  },
   routes: [
     {
       parentName: "Root",
@@ -51,6 +59,18 @@ export default definePlugin({
       name: "NotificationsRoot",
       component: UcRedirect,
       props: { tab: "notifications" },
+    },
+    {
+      path: "/comments",
+      name: "CommentsRoot",
+      component: UcRedirect,
+      props: { tab: "comments" },
+    },
+    {
+      path: "/privacy",
+      name: "PrivacyRoot",
+      component: UcRedirect,
+      props: { tab: "privacy" },
     },
   ],
   extensionPoints: {

@@ -184,6 +184,113 @@ spec:
           help: 仅追加主题样式，不替代 Halo 系统代码注入。
           value: ""
 
+    - group: features
+      label: 常用功能
+      formSchema:
+        - $formkit: textarea
+          name: analytics_code
+          label: 站点统计代码
+          help: 粘贴统计平台提供的统计代码（可包含完整 script 标签），留空则不加载；代码会输出在页面底部。
+          placeholder: 例如：<script async src="..."></script>
+          value: ""
+        - $formkit: switch
+          name: announcement_enabled
+          label: 启用弹窗公告
+          help: 开启后访客打开网站时会显示弹窗公告。
+          value: false
+        - $formkit: tinyeIconSelect
+          name: announcement_icon
+          label: 公告图标
+          help: 从下拉菜单中选择内置矢量图标，选择“不显示”可留空。
+          value: ""
+          options:
+            - { label: 不显示, value: "" }
+            - { label: 公告喇叭, value: megaphone, icon: "/themes/Tinye/assets/images/settings/icons/megaphone.svg" }
+            - { label: 通知铃铛, value: bell, icon: "/themes/Tinye/assets/images/settings/icons/bell.svg" }
+            - { label: 信息提示, value: info, icon: "/themes/Tinye/assets/images/settings/icons/info.svg" }
+            - { label: 礼物, value: gift, icon: "/themes/Tinye/assets/images/settings/icons/gift.svg" }
+            - { label: 星标, value: sparkles, icon: "/themes/Tinye/assets/images/settings/icons/sparkles.svg" }
+            - { label: 日历, value: calendar, icon: "/themes/Tinye/assets/images/settings/icons/calendar.svg" }
+            - { label: 安全盾牌, value: shield, icon: "/themes/Tinye/assets/images/settings/icons/shield.svg" }
+            - { label: 火箭, value: rocket, icon: "/themes/Tinye/assets/images/settings/icons/rocket.svg" }
+            - { label: 链接, value: link, icon: "/themes/Tinye/assets/images/settings/icons/link.svg" }
+            - { label: 爱心, value: heart, icon: "/themes/Tinye/assets/images/settings/icons/heart.svg" }
+            - { label: 文档, value: book, icon: "/themes/Tinye/assets/images/settings/icons/book.svg" }
+            - { label: 警告, value: warning, icon: "/themes/Tinye/assets/images/settings/icons/warning.svg" }
+            - { label: 向右箭头, value: arrow-right, icon: "/themes/Tinye/assets/images/settings/icons/arrow-right.svg" }
+            - { label: 外部链接, value: external, icon: "/themes/Tinye/assets/images/settings/icons/external.svg" }
+            - { label: 下载, value: download, icon: "/themes/Tinye/assets/images/settings/icons/download.svg" }
+            - { label: 确认, value: check-circle, icon: "/themes/Tinye/assets/images/settings/icons/check-circle.svg" }
+        - $formkit: text
+          name: announcement_title
+          label: 公告标题
+          value: ""
+        - $formkit: textarea
+          name: announcement_content
+          label: 公告内容
+          help: 支持换行，留空时只显示标题和按钮。
+          value: ""
+        - $formkit: array
+          name: announcement_buttons
+          label: 公告按钮
+          help: 最多显示前 3 个按钮，不需要按钮可不添加；按钮颜色未设置时使用主题主色。
+          value: []
+          addLabel: 添加按钮
+          itemLabels:
+            - { type: text, label: $value.label }
+          children:
+            - { $formkit: text, name: label, label: 按钮文本, value: "" }
+            - { $formkit: color, name: color, label: 按钮颜色, value: "#526f9e" }
+            - $formkit: tinyeIconSelect
+              name: icon
+              label: 按钮图标
+              help: "从下拉菜单中选择内置矢量图标，选择“不显示”可留空"
+              value: ""
+              options:
+                - { label: 不显示, value: "" }
+                - { label: 向右箭头, value: arrow-right, icon: "/themes/Tinye/assets/images/settings/icons/arrow-right.svg" }
+                - { label: 外部链接, value: external, icon: "/themes/Tinye/assets/images/settings/icons/external.svg" }
+                - { label: 链接, value: link, icon: "/themes/Tinye/assets/images/settings/icons/link.svg" }
+                - { label: 下载, value: download, icon: "/themes/Tinye/assets/images/settings/icons/download.svg" }
+                - { label: 公告喇叭, value: megaphone, icon: "/themes/Tinye/assets/images/settings/icons/megaphone.svg" }
+                - { label: 通知铃铛, value: bell, icon: "/themes/Tinye/assets/images/settings/icons/bell.svg" }
+                - { label: 信息提示, value: info, icon: "/themes/Tinye/assets/images/settings/icons/info.svg" }
+                - { label: 礼物, value: gift, icon: "/themes/Tinye/assets/images/settings/icons/gift.svg" }
+                - { label: 星标, value: sparkles, icon: "/themes/Tinye/assets/images/settings/icons/sparkles.svg" }
+                - { label: 日历, value: calendar, icon: "/themes/Tinye/assets/images/settings/icons/calendar.svg" }
+                - { label: 安全盾牌, value: shield, icon: "/themes/Tinye/assets/images/settings/icons/shield.svg" }
+                - { label: 火箭, value: rocket, icon: "/themes/Tinye/assets/images/settings/icons/rocket.svg" }
+                - { label: 爱心, value: heart, icon: "/themes/Tinye/assets/images/settings/icons/heart.svg" }
+                - { label: 文档, value: book, icon: "/themes/Tinye/assets/images/settings/icons/book.svg" }
+                - { label: 警告, value: warning, icon: "/themes/Tinye/assets/images/settings/icons/warning.svg" }
+                - { label: 确认, value: check-circle, icon: "/themes/Tinye/assets/images/settings/icons/check-circle.svg" }
+            - { $formkit: text, name: url, label: 跳转链接, help: "留空则点击按钮只关闭弹窗", value: "" }
+            - $formkit: select
+              name: target
+              label: 打开方式
+              value: _self
+              options:
+                - { label: 本页打开, value: _self }
+                - { label: 新标签页打开, value: _blank }
+        - $formkit: select
+          name: announcement_frequency
+          label: 公告展示频率
+          value: once
+          options:
+            - { label: 只展示一次（关闭后不再展示）, value: once }
+            - { label: 指定日期时间范围内每次打开网站都展示, value: duration }
+          help: 选择“指定日期时间范围内每次打开网站都展示”时，在下方设定的开始时间和结束时间之间，每次打开网站都会展示；超过结束时间后不再展示。
+        - $formkit: datetime-local
+          name: announcement_start
+          label: 公告开始时间
+          help: 留空表示立即生效；到达开始时间前不展示公告。
+          value: ""
+        - $formkit: datetime-local
+          name: announcement_end
+          label: 公告结束时间
+          help: 留空表示不限制结束时间；超过结束时间后不再展示公告。
+          value: ""
+
     - group: navigation
       label: 导航与页面切换
       formSchema:
