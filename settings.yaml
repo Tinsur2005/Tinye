@@ -322,7 +322,8 @@ spec:
           max: 20
         - $formkit: switch
           name: show_search
-          label: 显示当前页搜索
+          label: 显示搜索入口
+          help: 依赖搜索组件插件（PluginSearchWidget）；未安装或未启用该插件时不显示入口，搜索功能不可用。
           value: true
         - $formkit: switch
           name: enable_swup

@@ -25,6 +25,12 @@ export const REQUIRED_PLUGINS: RequiredPlugin[] = [
     purpose: "项目列表（/portfolio）、项目详情与关于页项目卡片",
     minVersion: "1.3.1",
   },
+  {
+    name: "PluginSearchWidget",
+    displayName: "搜索组件",
+    purpose: "主题顶部搜索入口与全站搜索弹窗",
+    minVersion: "1.8.0",
+  },
 ];
 
 const loading = ref(true);
