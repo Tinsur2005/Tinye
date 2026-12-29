@@ -116,8 +116,13 @@ spec:
         - $formkit: switch
           name: enable_image_lazy
           label: 图片懒加载
-          help: 开启后图片滚动到附近才加载，加载期间显示五条线条小鱼占位，图片完整加载后再替换显示；占位会随图片容器形状自适应，关闭后图片立即加载。
+          help: 开启后图片滚动到附近才加载，加载期间显示占位图，图片完整加载后再替换显示；占位图会随图片容器形状自适应，关闭后图片立即加载。
           value: true
+        - $formkit: attachment
+          name: lazy_placeholder_image
+          label: 图片懒加载占位图
+          help: 可选；留空时使用默认的线条小鱼占位效果。上传图片后，图片懒加载期间将显示该图片作为占位。
+          value: ""
         - $formkit: textarea
           name: custom_css
           label: 附加 CSS

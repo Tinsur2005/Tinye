@@ -1071,6 +1071,8 @@ function lazyNeedsFluidBox(img) {
 }
 
 function lazyPlaceholderUrl() {
+  const customPlaceholder = body.dataset.lazyPlaceholder?.trim();
+  if (customPlaceholder) return customPlaceholder;
   return reducedMotion.matches ? lazyFishRowStaticUrl : lazyFishRowUrl;
 }
 
