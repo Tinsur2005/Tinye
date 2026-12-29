@@ -57,6 +57,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -182,6 +193,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -332,6 +354,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -496,6 +529,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -608,6 +652,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -738,6 +793,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -832,6 +898,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -986,6 +1063,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1082,6 +1170,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1176,6 +1275,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1272,6 +1382,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1372,6 +1493,17 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"

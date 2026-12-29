@@ -1,5 +1,4 @@
 import { definePlugin } from "@halo-dev/ui-shared";
-import { IconPlug } from "@halo-dev/components";
 import { markRaw } from "vue";
 import TinyeDependencyWidget from "./components/TinyeDependencyWidget.vue";
 import DependencyView from "./views/DependencyView.vue";
@@ -19,12 +18,6 @@ export default definePlugin({
           title: "Tinye 必需插件检查",
           searchable: true,
           permissions: [],
-          menu: {
-            name: "必需插件检查",
-            group: "dashboard",
-            icon: markRaw(IconPlug),
-            priority: 10,
-          },
         },
       },
     },
@@ -78,15 +71,5 @@ export default definePlugin({
         },
       ];
     },
-    "console:dashboard:widgets:internal:quick-action:item:create": () => {
-      return [
-        {
-          id: "tinye-plugin-check",
-          icon: markRaw(IconPlug),
-          title: "必需插件检查",
-          route: { name: "TinyeDependencies" },
-        },
-      ];
     },
-  },
 });
