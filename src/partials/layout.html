@@ -109,6 +109,17 @@
     })();
   </script>
   <style th:if="${!#strings.isEmpty(theme.config.appearance.custom_css)}" th:utext="${theme.config.appearance.custom_css}"></style>
+  <script th:if="${theme.config.features.announcement_enabled}" th:inline="javascript">
+    window.__TINYE_ANNOUNCEMENT__ = {
+      icon: /*[[${theme.config.features.announcement_icon}]]*/ '',
+      title: /*[[${theme.config.features.announcement_title}]]*/ '',
+      content: /*[[${theme.config.features.announcement_content}]]*/ '',
+      buttons: /*[[${theme.config.features.announcement_buttons}]]*/ [],
+      frequency: /*[[${theme.config.features.announcement_frequency}]]*/ 'once',
+      start: /*[[${theme.config.features.announcement_start}]]*/ '',
+      end: /*[[${theme.config.features.announcement_end}]]*/ ''
+    };
+  </script>
   <script type="module" src="/js/main.js"></script>
 </head>
 <body th:attr="data-swup-enabled=${theme.config.navigation.enable_swup},data-title-transition=${theme.config.navigation.enable_title_transition},data-preload=${theme.config.navigation.enable_preload},data-image-lazy=${theme.config.appearance.enable_image_lazy},data-lazy-placeholder=${!#strings.isEmpty(theme.config.appearance['lazy_placeholder_image']) ? theme.config.appearance['lazy_placeholder_image'] : ''},data-links-plugin=${pluginFinder.available('PluginLinks', '>=2.3.0')},data-portfolio-plugin=${pluginFinder.available('portfolio', '>=1.3.1')},data-comments-enabled=${haloCommentEnabled}">
@@ -166,29 +177,62 @@
       </div>
     </div>
   </nav>
-  <div class="mobile-menu container" id="mobile-menu">
-    <div class="mobile-menu-inner"><div class="mobile-menu-grid">
-      <div class="mobile-menu-group" data-mobile-menu-group="left">
-        <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}">首页</a>
-        <th:block th:if="${navItems != null}" th:each="item, iterStat : ${navItems}">
-          <th:block th:if="${splitRight == 0 or iterStat.index < #lists.size(navItems) - splitRight}">
-            <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
-            <a class="mobile-menu-child" th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="${child.status.displayName}">子菜单</a>
-          </th:block>
-        </th:block>
-      </div>
-      <div class="mobile-menu-group" data-mobile-menu-group="right" th:if="${splitRight > 0 and navItems != null}">
-        <th:block th:each="item, iterStat : ${navItems}">
-          <th:block th:if="${iterStat.index >= #lists.size(navItems) - splitRight}">
-            <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
-            <a class="mobile-menu-child" th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="${child.status.displayName}">子菜单</a>
-          </th:block>
-        </th:block>
-      </div>
-      <a href="#" class="mobile-search-link" th:if="${theme.config.navigation.show_search and pluginFinder.available('PluginSearchWidget', '>=1.8.0')}">搜索</a>
-    </div></div>
-  </div>
 </header>
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true" inert th:with="menuName=${!#strings.isEmpty(theme.config.navigation['menu_name']) ? theme.config.navigation['menu_name'] : 'primary'},navMenu=${menuName == 'primary' ? menuFinder.getPrimary() : menuFinder.getByName(menuName)},navItems=${navMenu != null ? navMenu.menuItems : null},rightMenuLastCountRaw=${theme.config.navigation['right_menu_last_count'] == null ? '' : #strings.trim('' + theme.config.navigation['right_menu_last_count'])},splitRightCount=${#strings.isEmpty(rightMenuLastCountRaw) ? 0 : T(java.lang.Math).max(0, T(java.lang.Math).min(20, T(java.lang.Double).parseDouble(rightMenuLastCountRaw).intValue()))},splitRight=${navItems == null ? 0 : (splitRightCount > #lists.size(navItems) ? #lists.size(navItems) : splitRightCount)}">
+  <div class="mobile-menu-backdrop" data-mobile-drawer-close></div>
+  <aside class="mobile-menu-panel" role="dialog" aria-modal="true" aria-label="导航与账户">
+    <div class="mobile-drawer-header">
+      <button class="mobile-drawer-close" type="button" data-mobile-drawer-close aria-label="关闭菜单"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="mobile-drawer-content">
+      <nav class="mobile-drawer-nav" aria-label="移动端菜单">
+        <div class="mobile-menu-grid">
+          <div class="mobile-menu-group" data-mobile-menu-group="left">
+            <a th:if="${navItems == null || #lists.isEmpty(navItems)}" th:href="@{/}">首页</a>
+            <th:block th:if="${navItems != null}" th:each="item, iterStat : ${navItems}">
+              <th:block th:if="${splitRight == 0 or iterStat.index < #lists.size(navItems) - splitRight}">
+                <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+                <a class="mobile-menu-child" th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="${child.status.displayName}">子菜单</a>
+              </th:block>
+            </th:block>
+          </div>
+          <div class="mobile-menu-group" data-mobile-menu-group="right" th:if="${splitRight > 0 and navItems != null}">
+            <th:block th:each="item, iterStat : ${navItems}">
+              <th:block th:if="${iterStat.index >= #lists.size(navItems) - splitRight}">
+                <a th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" th:text="${item.status.displayName}">菜单</a>
+                <a class="mobile-menu-child" th:each="child : ${item.children}" th:href="@{${child.status.href}}" th:target="${child.spec.target?.value}" th:text="${child.status.displayName}">子菜单</a>
+              </th:block>
+            </th:block>
+          </div>
+        </div>
+      </nav>
+      <div class="mobile-drawer-bottom">
+        <a href="#" class="mobile-search-link" th:if="${theme.config.navigation.show_search and pluginFinder.available('PluginSearchWidget', '>=1.8.0')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><span>搜索</span></a>
+        <section class="mobile-user-card" sec:authorize="isAuthenticated()">
+          <a class="mobile-user-profile" th:href="@{/uc}" data-user-center>
+            <span class="mobile-user-avatar" data-user-avatar><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span>
+            <span class="mobile-user-meta"><strong data-user-name>已登录用户</strong><small>查看个人主页</small></span>
+          </a>
+          <div class="mobile-user-more-wrap">
+            <button class="mobile-user-more" type="button" aria-label="更多账户操作" title="更多账户操作" aria-haspopup="menu" aria-expanded="false" data-user-menu-toggle><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+            <div class="mobile-user-menu" role="menu" aria-label="账户操作">
+              <a th:href="@{/console}" role="menuitem" data-user-console hidden>控制中心</a>
+              <a th:href="@{/uc}" role="menuitem" data-user-center>用户中心</a>
+              <a class="is-logout" th:href="@{/logout}" role="menuitem" data-no-swup data-logout>退出登录</a>
+            </div>
+          </div>
+        </section>
+        <section class="mobile-user-card is-anonymous" sec:authorize="isAnonymous()">
+          <div class="mobile-user-profile">
+            <span class="mobile-user-avatar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span>
+            <span class="mobile-user-meta"><strong>未登录</strong><small>登录后可使用用户中心</small></span>
+          </div>
+          <a class="mobile-user-login" th:href="@{/login}" th:attr="data-login-mode=${!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect'}">登录</a>
+        </section>
+      </div>
+    </div>
+  </aside>
+</div>
 <div id="swup" class="transition-fade" data-page="{{page}}"><slot /></div>
 <footer class="footer">
   <div class="footer-main container" th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo},brandLogoDark=${!#strings.isEmpty(theme.config.navigation.brand_logo_dark) ? theme.config.navigation.brand_logo_dark : (!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.darkLogo)}">
@@ -217,5 +261,6 @@
     <span class="page-loading-text">正在加载新页面</span>
   </div>
 </div>
+<th:block th:if="${!#strings.isEmpty(theme.config.features.analytics_code)}" th:utext="${theme.config.features.analytics_code}"></th:block>
 </body>
 </html>
