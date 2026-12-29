@@ -1,20 +1,13 @@
 const PROFILE_API = '/apis/uc.api.halo.run/v1alpha1/users/-';
-const USER_CONSOLE_API = '/apis/api.console.halo.run/v1alpha1/users';
 const AUTH_PROVIDERS_API = '/apis/api.console.halo.run/v1alpha1/auth-providers';
 const NOTIFICATION_API = '/apis/api.notification.halo.run/v1alpha1/userspaces';
-const COMMENT_CONSOLE_API = '/apis/api.console.halo.run/v1alpha1/comments';
-const REPLY_EXTENSION_API = '/apis/content.halo.run/v1alpha1/replies';
-const COMMENT_PUBLIC_API = '/apis/api.halo.run/v1alpha1/comments';
-const USER_PREFERENCE_API = '/apis/uc.api.halo.run/v1alpha1/user-preferences/tinye';
 const PASSWORD_PATTERN = /^[A-Za-z0-9!@#$%^&*.?]+$/;
-const PROFILE_TABS = ['home', 'comments', 'account', 'security', 'notifications', 'privacy'];
+const PROFILE_TABS = ['home', 'account', 'security', 'notifications'];
 const TAB_ALIASES = {
   '': 'home',
   home: 'home',
   posts: 'home',
   post: 'home',
-  comment: 'comments',
-  comments: 'comments',
   profile: 'account',
   account: 'account',
   setting: 'account',
@@ -26,9 +19,6 @@ const TAB_ALIASES = {
   notifications: 'notifications',
   notification: 'notifications',
   messages: 'notifications',
-  privacy: 'privacy',
-  private: 'privacy',
-  visibility: 'privacy',
 };
 
 export function initializeProfilePage({ signal, getCurrentUser, updateCurrentUser, showToast }) {
@@ -36,6 +26,11 @@ export function initializeProfilePage({ signal, getCurrentUser, updateCurrentUse
   if (!root || signal?.aborted) return;
   const username = root.dataset.profileUsername || '';
   if (!username) return;
+
+  const selfNodes = root.querySelectorAll(
+    '[data-profile-self-only], [data-profile-panel]:not([data-profile-panel="home"])'
+  );
+  if (!selfNodes.length) return;
 
   void activateSelfProfile({
     root,
@@ -47,267 +42,6 @@ export function initializeProfilePage({ signal, getCurrentUser, updateCurrentUse
   });
 }
 
-function profileCommentStorageKey(username) {
-  return `tinye-profile-comments:${username}`;
-}
-
-function readStoredCommentsVisibility(username) {
-  try {
-    const value = localStorage.getItem(profileCommentStorageKey(username));
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-  } catch {}
-  return null;
-}
-
-function writeStoredCommentsVisibility(username, visible) {
-  try {
-    localStorage.setItem(profileCommentStorageKey(username), visible ? 'true' : 'false');
-  } catch {}
-}
-
-function resolveProfileCommentsVisibility(root, username) {
-  const stored = readStoredCommentsVisibility(username);
-  if (stored !== null) return stored;
-  return root.dataset.profileCommentsPublic !== 'false';
-}
-
-function readSnapshotComments(root) {
-  const snapshot = root.querySelector('[data-profile-comment-snapshot]');
-  if (!snapshot) return [];
-  return [...snapshot.querySelectorAll('[data-profile-comment-item]')].map(node => ({
-    name: '',
-    key: '',
-    type: 'comment',
-    hash: node.dataset.commentHash || '',
-    author: node.dataset.commentAuthor || '',
-    content: stripCommentHtml(node.dataset.commentContent || ''),
-    time: node.dataset.commentTime || '',
-    url: node.dataset.commentUrl || '',
-    commentName: '',
-    subject: '',
-    approved: node.dataset.commentApproved !== 'false',
-    hidden: node.dataset.commentHidden === 'true',
-  }));
-}
-
-function normalizeApiComment(entry) {
-  const comment = entry?.comment || entry || {};
-  const spec = comment.spec || {};
-  const subject = entry?.subject?.spec || {};
-  const raw = spec.raw || '';
-  return {
-    name: comment.metadata?.name || '',
-    key: `comment:${comment.metadata?.name || ''}`,
-    type: 'comment',
-    content: stripCommentHtml(raw) || stripCommentHtml(spec.content || ''),
-    time: spec.creationTime || comment.metadata?.creationTimestamp || '',
-    url: entry?.permalink || '',
-    commentName: '',
-    subject: subject.title || subject.displayName || '',
-    approved: spec.approved !== false,
-    hidden: spec.hidden === true,
-  };
-}
-
-function normalizeApiReply(entry) {
-  const spec = entry?.spec || {};
-  const name = entry?.metadata?.name || '';
-  return {
-    name,
-    key: `reply:${name}`,
-    type: 'reply',
-    content: stripCommentHtml(spec.raw || '') || stripCommentHtml(spec.content || ''),
-    time: spec.creationTime || entry?.metadata?.creationTimestamp || '',
-    url: '',
-    commentName: spec.commentName || '',
-    subject: '回复评论',
-    approved: spec.approved !== false,
-    hidden: spec.hidden === true,
-  };
-}
-
-function sortCommentItems(items) {
-  return [...items].sort((a, b) => {
-    const left = new Date(a.time || 0).getTime() || 0;
-    const right = new Date(b.time || 0).getTime() || 0;
-    return right - left;
-  });
-}
-
-function commentTargetUrl(value) {
-  if (!value) return '';
-  try {
-    const url = new URL(value, location.origin);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
-  } catch {}
-  return '';
-}
-
-function formatCommentTime(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  const pad = number => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function stripCommentHtml(value) {
-  if (!value) return '';
-  try {
-    const doc = new DOMParser().parseFromString(String(value), 'text/html');
-    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
-  } catch {
-    return String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  }
-}
-
-function createCommentNode(item) {
-  const article = document.createElement('article');
-  article.className = 'profile-comment-item';
-  if (item.name) article.dataset.commentName = item.name;
-
-  const head = document.createElement('div');
-  head.className = 'profile-comment-head';
-  const subject = document.createElement(item.url ? 'a' : 'span');
-  subject.className = 'profile-comment-subject';
-  subject.textContent = item.subject || '评论';
-  if (item.url) {
-    subject.href = item.url;
-    subject.setAttribute('target', '_blank');
-    subject.setAttribute('rel', 'noopener noreferrer');
-  }
-  const time = document.createElement('time');
-  time.className = 'profile-comment-time';
-  if (item.time) time.dateTime = String(item.time);
-  time.textContent = formatCommentTime(item.time);
-  head.append(subject, time);
-
-  const content = document.createElement('p');
-  content.className = 'profile-comment-content';
-  content.textContent = item.content || (item.url ? '查看原评论' : '暂无评论内容。');
-
-  const meta = document.createElement('div');
-  meta.className = 'profile-comment-meta';
-  if (!item.approved) {
-    const badge = document.createElement('span');
-    badge.className = 'profile-comment-badge is-pending';
-    badge.textContent = '待审核';
-    meta.append(badge);
-  }
-  if (item.hidden) {
-    const badge = document.createElement('span');
-    badge.className = 'profile-comment-badge is-hidden';
-    badge.textContent = '已隐藏';
-    meta.append(badge);
-  }
-  if (item.url) {
-    const link = document.createElement('a');
-    link.className = 'profile-comment-link';
-    link.href = item.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = item.hidden ? '查看原评论' : '查看上下文';
-    meta.append(link);
-  }
-  if (meta.childElementCount) article.append(head, content, meta);
-  else article.append(head, content);
-  return article;
-}
-
-async function sha256Hex(value) {
-  if (!value || !globalThis.crypto?.subtle) return '';
-  try {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(value)));
-    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return '';
-  }
-}
-
-function initializePublicProfile({ root, username, signal }) {
-  if (signal?.aborted) return;
-  const q = selector => root.querySelector(selector);
-  const qa = selector => [...root.querySelectorAll(selector)];
-  const commentsTab = q('[data-profile-comments-tab]');
-  const commentsList = q('[data-profile-comment-list]');
-  const commentsStatus = q('[data-profile-comments-status]');
-  const commentsMore = q('[data-profile-comments-more]');
-  const commentsDesc = q('[data-profile-comments-desc]');
-  const publicVisible = resolveProfileCommentsVisibility(root, username);
-
-  qa('[data-profile-self-only]').forEach(element => {
-    element.hidden = true;
-  });
-  if (commentsTab) commentsTab.hidden = !publicVisible;
-  if (commentsDesc) commentsDesc.textContent = '查看该用户发表的公开评论。';
-  if (commentsMore) commentsMore.hidden = true;
-  if (commentsStatus) commentsStatus.textContent = '';
-
-  let commentsRendered = false;
-
-  function renderPublicComments() {
-    if (commentsRendered || !commentsList) return;
-    commentsRendered = true;
-    commentsList.replaceChildren();
-    if (!publicVisible) return;
-    const authorName = String(root.dataset.profileDisplayName || q('[data-profile-display-name]')?.textContent || '').trim();
-    const items = readSnapshotComments(root).filter(item => {
-      if (item.hidden) return false;
-      return Boolean(item.author && authorName && item.author === authorName);
-    });
-    if (!items.length) {
-      const empty = document.createElement('div');
-      empty.className = 'profile-empty-state';
-      empty.textContent = '还没有发表过公开评论。';
-      commentsList.append(empty);
-      return;
-    }
-    items.forEach(item => commentsList.append(createCommentNode(item)));
-  }
-
-  function setPublicTab(tab, { updateUrl = true } = {}) {
-    const nextTab = tab === 'comments' && publicVisible ? 'comments' : 'home';
-    qa('[data-profile-panel]').forEach(panel => {
-      panel.hidden = panel.dataset.profilePanel !== nextTab;
-    });
-    qa('[data-profile-tab-link]').forEach(link => {
-      const linkTab = link.dataset.profileTabLink || 'home';
-      if (linkTab !== 'home' && linkTab !== 'comments') {
-        link.hidden = true;
-        return;
-      }
-      link.hidden = linkTab === 'comments' && !publicVisible;
-      const active = linkTab === nextTab;
-      link.classList.toggle('is-active', active);
-      if (active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-    if (updateUrl) {
-      try {
-        const url = new URL(location.href);
-        if (nextTab === 'home') url.searchParams.delete('tab');
-        else url.searchParams.set('tab', nextTab);
-        history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
-      } catch {}
-    }
-    if (nextTab === 'comments') renderPublicComments();
-  }
-
-  root.addEventListener('click', event => {
-    const link = event.target.closest('[data-profile-tab-link]');
-    if (!link || !root.contains(link)) return;
-    const tab = link.dataset.profileTabLink || 'home';
-    if (tab !== 'home' && tab !== 'comments') return;
-    event.preventDefault();
-    setPublicTab(tab);
-  });
-
-  const rawTab = (new URLSearchParams(location.search).get('tab') || '').toLowerCase();
-  const requestedTab = TAB_ALIASES[rawTab] || 'home';
-  setPublicTab(requestedTab, { updateUrl: true });
-}
-
 async function activateSelfProfile({ root, username, signal, getCurrentUser, updateCurrentUser, showToast }) {
   let detail = null;
   try {
@@ -315,11 +49,8 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
   } catch {
     detail = null;
   }
-  if (signal?.aborted) return;
-  if ((detail?.user?.metadata?.name || '') !== username) {
-    initializePublicProfile({ root, username, signal });
-    return;
-  }
+  if (signal?.aborted || !detail?.user) return;
+  if ((detail.user.metadata?.name || '') !== username) return;
 
   const q = selector => root.querySelector(selector);
   const qa = selector => [...root.querySelectorAll(selector)];
@@ -342,31 +73,6 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
       loadedFilter: '',
       statsLoaded: false,
       stats: { unread: 0, read: 0 },
-    },
-    comments: {
-      initialized: false,
-      loading: false,
-      requestId: 0,
-      commentPage: 1,
-      replyPage: 1,
-      size: 10,
-      commentHasNext: false,
-      replyHasNext: false,
-      commentsTotal: 0,
-      repliesTotal: 0,
-      items: [],
-      total: 0,
-      hasNext: false,
-      mode: '',
-      emailHash: '',
-      replyLinks: new Map(),
-      fallbackReplies: null,
-    },
-    privacy: {
-      loaded: false,
-      loading: false,
-      saving: false,
-      showCommentsOnProfile: true,
     },
   };
 
@@ -522,18 +228,6 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
     unread: q('[data-profile-notif-count="unread"]'),
     read: q('[data-profile-notif-count="read"]'),
   };
-
-  const commentsTab = q('[data-profile-comments-tab]');
-  const commentList = q('[data-profile-comment-list]');
-  const commentStatus = q('[data-profile-comments-status]');
-  const commentMore = q('[data-profile-comments-more]');
-  const commentRefresh = q('[data-profile-comments-refresh]');
-  const commentDesc = q('[data-profile-comments-desc]');
-  const privacyToggle = q('[data-profile-privacy-comments]');
-  const privacyMessage = q('[data-profile-privacy-message]');
-
-  if (commentsTab) commentsTab.hidden = false;
-  if (commentDesc) commentDesc.textContent = '查看你发表过的全部评论。';
 
   function setMessage(element, text = '', type = '') {
     if (!element) return;
@@ -693,368 +387,6 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
     return TAB_ALIASES[raw] || 'home';
   }
 
-  function setCommentsStatus(text = '', type = '') {
-    if (!commentStatus) return;
-    commentStatus.textContent = text;
-    commentStatus.classList.toggle('is-error', type === 'error');
-  }
-
-  function updateCommentsFooter() {
-    if (!commentMore) return;
-    const comments = state.comments;
-    commentMore.hidden = comments.mode !== 'api' || !comments.hasNext;
-    commentMore.disabled = comments.loading;
-  }
-
-  function renderComments() {
-    if (!commentList) return;
-    commentList.replaceChildren();
-    if (!state.comments.items.length) {
-      const empty = document.createElement('div');
-      empty.className = 'profile-empty-state';
-      empty.textContent = '还没有发表过评论。';
-      commentList.append(empty);
-      return;
-    }
-    state.comments.items.forEach(item => commentList.append(createCommentNode(item)));
-  }
-
-  async function ensureCommentEmailHash() {
-    if (state.comments.emailHash) return;
-    const email = detail?.user?.spec?.email || '';
-    if (!email) return;
-    state.comments.emailHash = await sha256Hex(String(email).trim().toLowerCase());
-  }
-
-  function filterSnapshotComments(items) {
-    const current = detail?.user || {};
-    const displayName = String(current.spec?.displayName || '').trim();
-    const hash = state.comments.emailHash;
-    return items.filter(item => {
-      if (hash && item.hash) return item.hash === hash;
-      return Boolean(displayName && item.author === displayName);
-    });
-  }
-
-  async function loadSnapshotComments() {
-    const comments = state.comments;
-    await ensureCommentEmailHash();
-    if (signal?.aborted) return;
-    const items = filterSnapshotComments(readSnapshotComments(root));
-    comments.mode = 'snapshot';
-    comments.items = items;
-    comments.total = items.length;
-    comments.hasNext = false;
-    comments.loading = false;
-    renderComments();
-    setCommentsStatus(items.length ? '' : '暂无评论。');
-    updateCommentsFooter();
-  }
-
-  async function loadAllUserReplies() {
-    const comments = state.comments;
-    if (Array.isArray(comments.fallbackReplies)) return comments.fallbackReplies;
-    const collected = [];
-    const pageSize = 100;
-    let page = 1;
-    let hasNext = true;
-    let guard = 0;
-    while (hasNext && guard < 30) {
-      guard += 1;
-      const params = new URLSearchParams({ page: String(page), size: String(pageSize) });
-      const data = await apiRequest(`${REPLY_EXTENSION_API}?${params.toString()}`, { method: 'GET' });
-      const items = Array.isArray(data?.items) ? data.items : [];
-      collected.push(...items.filter(item => item?.spec?.owner?.name === username));
-      hasNext = Boolean(data?.hasNext ?? items.length >= pageSize);
-      page += 1;
-    }
-    comments.fallbackReplies = collected.sort((a, b) => {
-      const left = new Date(a?.spec?.creationTime || a?.metadata?.creationTimestamp || 0).getTime() || 0;
-      const right = new Date(b?.spec?.creationTime || b?.metadata?.creationTimestamp || 0).getTime() || 0;
-      return right - left;
-    });
-    return comments.fallbackReplies;
-  }
-
-  async function fetchRepliesPage(page, size) {
-    const comments = state.comments;
-    if (Array.isArray(comments.fallbackReplies)) {
-      const offset = (page - 1) * size;
-      const items = comments.fallbackReplies.slice(offset, offset + size);
-      return {
-        items,
-        page,
-        size,
-        total: comments.fallbackReplies.length,
-        hasNext: offset + size < comments.fallbackReplies.length,
-      };
-    }
-    const selectors = [
-      `spec.owner==User#${username}`,
-      `spec.owner==user#${username}`,
-      `spec.owner==${username}`,
-    ];
-    let lastData = null;
-    for (const selector of selectors) {
-      try {
-        const params = new URLSearchParams({
-          page: String(page),
-          size: String(size),
-          fieldSelector: selector,
-        });
-        const data = await apiRequest(`${REPLY_EXTENSION_API}?${params.toString()}`, { method: 'GET' });
-        if (!data || !Array.isArray(data.items)) continue;
-        const items = data.items.filter(item => item?.spec?.owner?.name === username);
-        lastData = { ...data, items };
-        if (items.length > 0) return lastData;
-      } catch (error) {
-        if (error.name === 'AbortError') throw error;
-      }
-    }
-    if (lastData && Number(lastData.total) > 0 && lastData.items.length > 0) return lastData;
-    try {
-      const all = await loadAllUserReplies();
-      const offset = (page - 1) * size;
-      return {
-        items: all.slice(offset, offset + size),
-        page,
-        size,
-        total: all.length,
-        hasNext: offset + size < all.length,
-      };
-    } catch (error) {
-      if (error.name === 'AbortError') throw error;
-      return null;
-    }
-  }
-
-  async function resolveReplyPermalinks(items) {
-    const comments = state.comments;
-    const pending = [
-      ...new Set(
-        items
-          .filter(item => item.type === 'reply' && item.commentName && !comments.replyLinks.has(item.commentName))
-          .map(item => item.commentName)
-      ),
-    ];
-    await Promise.all(
-      pending.map(async commentName => {
-        try {
-          const response = await fetch(`${COMMENT_PUBLIC_API}/${encodeURIComponent(commentName)}`, {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-            cache: 'no-store',
-            signal,
-          });
-          if (!response.ok) {
-            comments.replyLinks.set(commentName, '');
-            return;
-          }
-          const data = await response.json();
-          comments.replyLinks.set(commentName, typeof data?.permalink === 'string' ? data.permalink : '');
-        } catch {
-          comments.replyLinks.set(commentName, '');
-        }
-      })
-    );
-    items.forEach(item => {
-      if (item.type === 'reply' && item.commentName) {
-        item.url = comments.replyLinks.get(item.commentName) || '';
-      }
-    });
-  }
-
-  async function loadComments({ append = false } = {}) {
-    const comments = state.comments;
-    if (!commentList || comments.loading) return;
-    if (comments.mode === 'snapshot' && append) return;
-    comments.loading = true;
-    const requestId = ++comments.requestId;
-    if (!append) {
-      comments.commentPage = 1;
-      comments.replyPage = 1;
-      comments.commentHasNext = false;
-      comments.replyHasNext = false;
-      comments.commentsTotal = 0;
-      comments.repliesTotal = 0;
-      comments.items = [];
-      comments.total = 0;
-      comments.hasNext = false;
-      comments.mode = '';
-      comments.replyLinks.clear();
-      comments.fallbackReplies = null;
-      renderComments();
-    }
-    setCommentsStatus(append ? '正在加载更多评论…' : '正在加载评论…');
-    updateCommentsFooter();
-    try {
-      const wantComments = !append || comments.commentHasNext;
-      const wantReplies = !append || comments.replyHasNext;
-      let commentsError = null;
-      const commentsPromise = wantComments
-        ? apiRequest(
-            `${COMMENT_CONSOLE_API}?${new URLSearchParams({
-              ownerName: username,
-              ownerKind: 'User',
-              page: String(comments.commentPage),
-              size: String(comments.size),
-            }).toString()}`,
-            { method: 'GET' }
-          ).catch(error => {
-            commentsError = error;
-            return null;
-          })
-        : Promise.resolve(null);
-      const repliesPromise = wantReplies
-        ? fetchRepliesPage(comments.replyPage, comments.size)
-        : Promise.resolve(null);
-      const [commentsData, repliesData] = await Promise.all([commentsPromise, repliesPromise]);
-      if (signal?.aborted || requestId !== comments.requestId) return;
-      if (wantComments && !commentsData) {
-        if (!commentsError || commentsError.name === 'AbortError') return;
-        if (commentsError.status === 401 || commentsError.status === 403 || commentsError.status === 404) {
-          await loadSnapshotComments();
-          return;
-        }
-        renderComments();
-        setCommentsStatus(commentsError.message || '评论加载失败，请稍后重试。', 'error');
-        if (!append && !comments.items.length) await loadSnapshotComments();
-        return;
-      }
-
-      const collected = [];
-      if (commentsData) {
-        const rawItems = Array.isArray(commentsData.items) ? commentsData.items : [];
-        collected.push(...rawItems.map(normalizeApiComment));
-        comments.commentsTotal = Number(commentsData.total) || rawItems.length;
-        const hasNext = Boolean(
-          commentsData.hasNext ??
-            (Number(commentsData.page || comments.commentPage) * comments.size < comments.commentsTotal)
-        );
-        comments.commentHasNext = hasNext;
-        if (hasNext) {
-          comments.commentPage = (Number(commentsData.page) || comments.commentPage) + 1;
-        }
-      }
-      if (repliesData) {
-        const rawReplies = Array.isArray(repliesData.items) ? repliesData.items : [];
-        collected.push(...rawReplies.map(normalizeApiReply));
-        comments.repliesTotal = Number(repliesData.total) || rawReplies.length;
-        const hasNext = Boolean(
-          repliesData.hasNext ??
-            (Number(repliesData.page || comments.replyPage) * comments.size < comments.repliesTotal)
-        );
-        comments.replyHasNext = hasNext;
-        if (hasNext) {
-          comments.replyPage = (Number(repliesData.page) || comments.replyPage) + 1;
-        }
-      } else if (wantReplies) {
-        comments.replyHasNext = false;
-      }
-
-      await resolveReplyPermalinks(collected);
-      if (signal?.aborted || requestId !== comments.requestId) return;
-      const seen = new Set(comments.items.map(item => item.key).filter(Boolean));
-      const fresh = collected.filter(item => {
-        if (!item.key) return true;
-        if (seen.has(item.key)) return false;
-        seen.add(item.key);
-        return true;
-      });
-      comments.mode = 'api';
-      comments.items = sortCommentItems(append ? comments.items.concat(fresh) : fresh);
-      comments.total = comments.commentsTotal + comments.repliesTotal || comments.items.length;
-      comments.hasNext = comments.commentHasNext || comments.replyHasNext;
-      renderComments();
-      if (comments.items.length) {
-        setCommentsStatus(
-          comments.hasNext
-            ? `已显示 ${comments.items.length} / ${comments.total} 条评论`
-            : `共 ${comments.items.length} 条评论`
-        );
-      } else {
-        setCommentsStatus('');
-      }
-    } catch (error) {
-      if (error.name === 'AbortError' || requestId !== comments.requestId) return;
-      renderComments();
-      setCommentsStatus(error.message || '评论加载失败，请稍后重试。', 'error');
-      if (!append && !comments.items.length) await loadSnapshotComments();
-    } finally {
-      if (requestId === comments.requestId) {
-        comments.loading = false;
-        updateCommentsFooter();
-      }
-    }
-  }
-
-  function ensureCommentsLoaded() {
-    if (state.comments.initialized) return;
-    state.comments.initialized = true;
-    void loadComments();
-  }
-
-  function applyPrivacyState(visible) {
-    const show = Boolean(visible);
-    state.privacy.showCommentsOnProfile = show;
-    if (privacyToggle) privacyToggle.checked = show;
-    root.dataset.profileCommentsPublic = show ? 'true' : 'false';
-    writeStoredCommentsVisibility(username, show);
-  }
-
-  async function ensurePrivacyLoaded() {
-    if (state.privacy.loaded || state.privacy.loading) return;
-    state.privacy.loading = true;
-    let visible = resolveProfileCommentsVisibility(root, username);
-    try {
-      const pref = await apiRequest(USER_PREFERENCE_API, { method: 'GET' });
-      if (pref && typeof pref === 'object' && typeof pref.showCommentsOnProfile === 'boolean') {
-        visible = pref.showCommentsOnProfile;
-      }
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-    } finally {
-      state.privacy.loading = false;
-    }
-    if (signal?.aborted || state.privacy.loaded) return;
-    state.privacy.loaded = true;
-    applyPrivacyState(visible);
-  }
-
-  async function syncPublicCommentsAnnotation(visible) {
-    const user = detail?.user;
-    const spec = user?.spec || {};
-    const name = user?.metadata?.name || username;
-    if (!spec.email) return false;
-    const annotations = {
-      ...(user?.metadata?.annotations || {}),
-      'tinye.comments.public': visible ? 'true' : 'false',
-    };
-    try {
-      const updated = await apiRequest(`${USER_CONSOLE_API}/${encodeURIComponent(name)}`, {
-        method: 'PUT',
-        body: {
-          displayName: spec.displayName || name,
-          email: spec.email,
-          avatar: spec.avatar || '',
-          phone: spec.phone || '',
-          bio: spec.bio || '',
-          annotations,
-        },
-      });
-      if (updated?.metadata) {
-        detail.user = updated;
-      } else if (user) {
-        user.metadata = { ...(user.metadata || {}), annotations };
-      }
-      root.dataset.profileCommentsPublic = visible ? 'true' : 'false';
-      updateCurrentUser?.(detail);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   function updateTabUrl(tab) {
     try {
       const url = new URL(location.href);
@@ -1077,8 +409,6 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
       else link.removeAttribute('aria-current');
     });
     if (updateUrl) updateTabUrl(nextTab);
-    if (nextTab === 'comments') ensureCommentsLoaded();
-    if (nextTab === 'privacy') void ensurePrivacyLoaded();
     if (nextTab === 'security') void ensureProvidersLoaded();
     if (nextTab === 'notifications') void ensureNotificationsLoaded();
   }
@@ -1942,44 +1272,6 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
     });
   }
 
-  if (commentMore) {
-    commentMore.addEventListener('click', () => {
-      if (!state.comments.loading) void loadComments({ append: true });
-    });
-  }
-  if (commentRefresh) {
-    commentRefresh.addEventListener('click', () => {
-      if (!state.comments.loading) void loadComments();
-    });
-  }
-  if (privacyToggle) {
-    privacyToggle.addEventListener('change', async () => {
-      if (state.privacy.saving) return;
-      const visible = privacyToggle.checked;
-      state.privacy.saving = true;
-      privacyToggle.disabled = true;
-      applyPrivacyState(visible);
-      setMessage(privacyMessage, '正在保存…');
-      try {
-        await apiRequest(USER_PREFERENCE_API, {
-          method: 'PUT',
-          body: { showCommentsOnProfile: visible },
-        });
-        const synced = await syncPublicCommentsAnnotation(visible);
-        if (signal?.aborted) return;
-        if (synced) setMessage(privacyMessage, '隐私设置已保存。', 'success');
-        else setMessage(privacyMessage, '已保存到个人中心，当前账号无法同步公开主页展示状态。');
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-        applyPrivacyState(!visible);
-        setMessage(privacyMessage, error.message || '隐私设置保存失败，请稍后重试。', 'error');
-      } finally {
-        state.privacy.saving = false;
-        privacyToggle.disabled = false;
-      }
-    });
-  }
-
   // Bind tab switching after all elements are wired.
   root.addEventListener('click', event => {
     const link = event.target.closest('[data-profile-tab-link]');
@@ -2003,5 +1295,4 @@ async function activateSelfProfile({ root, username, signal, getCurrentUser, upd
   updateNotifCounts();
   updateNotifFooter();
   setActiveTab(tabFromLocation(), { updateUrl: true });
-  void ensurePrivacyLoaded();
 }

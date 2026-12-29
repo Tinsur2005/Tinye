@@ -13,11 +13,6 @@ const TAB_ALIASES: Record<string, string> = {
   profile: "account",
   account: "account",
   notifications: "notifications",
-  comment: "comments",
-  comments: "comments",
-  privacy: "privacy",
-  private: "privacy",
-  visibility: "privacy",
   home: "home",
 };
 let redirected = false;
@@ -45,8 +40,6 @@ function resolveTab() {
   const pathname = window.location.pathname;
   if (/^\/uc\/profile(?:\/|$)/.test(pathname)) return "account";
   if (/^\/uc\/notifications(?:\/|$)/.test(pathname)) return "notifications";
-  if (/^\/uc\/comments?(?:\/|$)/.test(pathname)) return "comments";
-  if (/^\/uc\/privacy(?:\/|$)/.test(pathname)) return "privacy";
   return "";
 }
 

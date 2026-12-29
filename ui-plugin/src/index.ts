@@ -60,18 +60,6 @@ export default definePlugin({
       component: UcRedirect,
       props: { tab: "notifications" },
     },
-    {
-      path: "/comments",
-      name: "CommentsRoot",
-      component: UcRedirect,
-      props: { tab: "comments" },
-    },
-    {
-      path: "/privacy",
-      name: "PrivacyRoot",
-      component: UcRedirect,
-      props: { tab: "privacy" },
-    },
   ],
   extensionPoints: {
     "console:dashboard:widgets:create": () => {
