@@ -57,17 +57,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -81,6 +70,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -193,17 +193,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -217,6 +206,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -354,17 +354,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -378,6 +367,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -529,17 +529,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -553,6 +542,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -652,17 +652,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -676,6 +665,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -793,17 +793,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -817,6 +806,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -898,17 +898,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -922,6 +911,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1063,17 +1063,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1087,6 +1076,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1170,17 +1170,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1194,6 +1183,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1275,17 +1275,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1299,6 +1288,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1382,17 +1382,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1406,6 +1395,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
@@ -1493,17 +1493,6 @@ spec:
                           text-decoration: none;
                           font-size: 0.75rem;
                       children: "加入群聊"
-                    - $el: a
-                      attrs:
-                        href: "/console/tinye/dependencies"
-                        style: |
-                          color: #fff;
-                          background: #526f9e;
-                          padding: 0.25rem 0.75rem;
-                          border-radius: 0.25rem;
-                          text-decoration: none;
-                          font-size: 0.75rem;
-                      children: "必需插件检查"
                     - $el: button
                       attrs:
                         type: "button"
@@ -1517,6 +1506,17 @@ spec:
                           cursor: pointer;
                           font-size: 0.75rem;
                       children: "复制群号"
+                    - $el: a
+                      attrs:
+                        href: "/console/tinye/dependencies"
+                        style: |
+                          color: #fff;
+                          background: #526f9e;
+                          padding: 0.25rem 0.75rem;
+                          border-radius: 0.25rem;
+                          text-decoration: none;
+                          font-size: 0.75rem;
+                      children: "必需插件检查"
             - $el: div
               attrs:
                 style: "margin-top: 0.5rem; color: #0369a1; line-height: 1.6;"
