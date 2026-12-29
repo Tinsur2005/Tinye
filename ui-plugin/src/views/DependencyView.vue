@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { VAlert, VButton, VCard, VPageHeader } from "@halo-dev/components";
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { REQUIRED_PLUGINS, usePluginCheck } from "../plugins";
 
+const route = useRoute();
 const router = useRouter();
 const { loading, error, missing, outdated, installed, refreshed, refresh } = usePluginCheck();
 
@@ -29,12 +30,22 @@ const issueDescription = computed(() => {
 function goPlugins() {
   void router.push("/plugins");
 }
+
+function backToThemeSettings() {
+  const theme = typeof route.query.theme === "string" ? route.query.theme : undefined;
+  void router.push({
+    name: "ThemeSetting",
+    params: { group: "appearance" },
+    query: theme ? { theme } : undefined,
+  });
+}
 </script>
 
 <template>
   <div class="tinye-dependencies">
     <VPageHeader title="Tinye 功能插件检查" subtitle="检查主题可选功能插件是否已安装、启动并满足建议版本">
       <template #actions>
+        <VButton size="sm" @click="backToThemeSettings">返回主题设置</VButton>
         <VButton size="sm" :loading="loading" @click="refresh">重新检查</VButton>
         <VButton v-if="!loading && hasIssues" size="sm" color="primary" @click="goPlugins">
           前往插件管理
