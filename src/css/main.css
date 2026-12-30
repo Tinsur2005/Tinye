@@ -181,3 +181,12 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
   --halo-cw-avatar-rounded: 50%;
   --halo-cw-base-font-family: var(--font-body);
 }
+
+/* 移动端文章元信息排版 */
+.meta-date-short{display:none}
+@media(max-width:600px){
+  .article-meta{gap:8px 12px}
+  .article-meta>*{white-space:nowrap}
+  .meta-date-full{display:none}
+  .meta-date-short{display:inline}
+}

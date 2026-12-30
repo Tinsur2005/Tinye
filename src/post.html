@@ -46,7 +46,7 @@
         <p class="article-deck" th:if="${!#strings.isEmpty(post.status.excerpt)}" th:text="${post.status.excerpt}">文章摘要</p>
         <div class="article-meta">
           <a class="meta-author" th:href="@{${post.owner.permalink}}"><img class="meta-avatar" th:src="${!#strings.isEmpty(post.owner.avatar) ? post.owner.avatar : theme.config.hero.avatar}" th:alt="post.owner.displayName" loading="eager" decoding="async" data-no-lazy th:onerror="|this.src='[[@{/assets/images/avatar.svg}]]';this.onerror=null|" /><span th:text="${post.owner.displayName}">作者</span></a>
-          <time th:if="${post.spec.publishTime != null}" th:datetime="${#temporals.formatISO(post.spec.publishTime)}" th:text="${#temporals.format(post.spec.publishTime,'yyyy 年 MM 月 dd 日')}">发布日期</time>
+          <time th:if="${post.spec.publishTime != null}" th:datetime="${#temporals.formatISO(post.spec.publishTime)}"><span class="meta-date-full" th:text="${#temporals.format(post.spec.publishTime,'yyyy 年 MM 月 dd 日')}">发布日期</span><span class="meta-date-short" th:text="${#temporals.format(post.spec.publishTime,'yyyy-MM-dd')}">发布日期</span></time>
           <a class="category" th:if="${!#lists.isEmpty(post.categories)}" th:href="@{${post.categories[0].status.permalink}}" th:text="${post.categories[0].spec.displayName}">分类</a>
           <span th:if="${theme.config.post.show_views}" th:text="|${post.stats.visit} 次阅读|">0 次阅读</span>
         </div>
