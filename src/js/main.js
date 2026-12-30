@@ -2000,7 +2000,6 @@ function captureSharedTitle(link, sourceLink = link) {
     }
     sharedTitleLink = link;
     link.style.viewTransitionName = 'post-title';
-    root.classList.add('is-post-transition');
   }
 }
 
@@ -2341,6 +2340,11 @@ function initializeSwup() {
     finally {
       root.style.scrollBehavior = previousBehavior;
       root.classList.remove('is-instant-scroll');
+    }
+  });
+  swup.hooks.on('content:replace', () => {
+    if (sharedTitle && supportsViewTransition && swup?.options.native) {
+      root.classList.add('is-post-transition');
     }
   });
   swup.hooks.replace('content:scroll', (visit, args, defaultHandler) => {
