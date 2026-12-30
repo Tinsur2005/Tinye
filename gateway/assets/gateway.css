@@ -581,6 +581,60 @@ body {
   background: var(--tw-accent);
 }
 
+.tinye-gateway-page .halo-form .user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--tw-line);
+  border-radius: 14px;
+  background: var(--tw-field);
+}
+
+.tinye-gateway-page .halo-form .user-avatar {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.tinye-gateway-page .halo-form .user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--tw-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.tinye-gateway-page .halo-form .user-name {
+  overflow: hidden;
+  color: var(--tw-ink);
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tinye-gateway-page .halo-form .cancel-link {
+  display: block;
+  padding: 4px 0;
+  color: var(--tw-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.tinye-gateway-page .halo-form .cancel-link:hover {
+  color: var(--tw-accent);
+}
+
 .tinye-auth-extra {
   display: flex;
   flex-direction: column;

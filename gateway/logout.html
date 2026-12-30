@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{gateway_fragments/layout :: layout(title = |#{title} - ${site.title}|, head = null, body = ~{::body})}"
+>
+  <th:block th:fragment="body">
+    <div class="gateway-wrapper tinye-auth-wrapper">
+      <a
+        class="tinye-auth-brand"
+        th:href="@{/}"
+        rel="home"
+        th:aria-label="|${site.title}首页|"
+        th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo}"
+      >
+        <img
+          class="tinye-auth-brand-logo"
+          th:if="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"
+          th:src="${brandLogo}"
+          th:alt="${site.title}"
+        />
+        <span
+          class="tinye-auth-brand-name"
+          th:unless="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"
+        >
+          <span th:text="${!#strings.isEmpty(theme.config.navigation.brand_text) ? theme.config.navigation.brand_text : site.title}">Tinye</span>
+          <span class="tinye-auth-brand-dot" th:text="${!#strings.isEmpty(theme.config.navigation.brand_suffix) ? theme.config.navigation.brand_suffix : '.'}">.</span>
+        </span>
+      </a>
+
+      <main class="tinye-auth-card">
+        <header class="tinye-auth-head">
+          <h1 th:text="#{form.title}">确定要退出登录吗？</h1>
+        </header>
+
+        <div class="halo-form-wrapper">
+          <form th:replace="~{gateway_fragments/logout::form}"></form>
+        </div>
+
+        <div class="tinye-auth-extra">
+          <div th:replace="~{gateway_fragments/common::languageSwitcher}"></div>
+        </div>
+      </main>
+    </div>
+  </th:block>
+</html>
