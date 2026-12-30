@@ -942,6 +942,11 @@ spec:
           label: 显示文章目录
           value: true
         - $formkit: switch
+          name: show_toc_mobile
+          label: 移动端显示文章目录
+          help: 关闭后手机、平板竖屏等窄屏设备不显示文章目录，桌面端仍按“显示文章目录”配置展示。
+          value: true
+        - $formkit: switch
           name: show_author
           label: 显示作者卡片
           value: true
@@ -952,6 +957,11 @@ spec:
         - $formkit: switch
           name: show_latest_posts
           label: 显示侧栏最新发布
+          value: true
+        - $formkit: switch
+          name: show_latest_posts_mobile
+          label: 移动端显示侧栏最新发布
+          help: 关闭后手机、平板竖屏等窄屏设备不显示最新发布模块，桌面端仍按“显示侧栏最新发布”配置展示。
           value: true
         - $formkit: number
           name: latest_posts_count

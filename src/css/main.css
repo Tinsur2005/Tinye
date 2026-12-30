@@ -192,4 +192,6 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
 }
 @media(max-width:820px){
   .code-window.is-hidden-mobile{display:none}
+  .article-sidebar.is-hidden-mobile,.article-sidebar>.is-hidden-mobile{display:none}
+  .article-sidebar:has(>.widget.is-hidden-mobile){grid-template-columns:1fr}
 }
