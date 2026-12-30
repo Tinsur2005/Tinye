@@ -48,6 +48,8 @@ img.lazy-media-pending.lazy-media-fluid{width:100%;height:auto;aspect-ratio:16/1
 img.lazy-media-reveal{animation:lazy-media-reveal .42s cubic-bezier(.22,1,.36,1)}
 img.lazy-media-failed{background-color:var(--surface-soft);color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
 @keyframes lazy-media-reveal{from{opacity:.45;filter:blur(5px) saturate(.75)}to{opacity:1;filter:none}}
+.article-layout.no-sidebar{grid-template-columns:minmax(0,1fr)}
+.page-about-content{color:var(--muted);font-size:var(--fs-sm);line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
 .project-detail-content.project-md-github{color:var(--ink);line-height:1.7}
 .project-detail-content.project-md-github p,.project-detail-content.project-md-github li{color:var(--ink)}
 .project-detail-content.project-md-github>:first-child{margin-top:0}

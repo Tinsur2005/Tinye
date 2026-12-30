@@ -994,6 +994,24 @@ spec:
           label: 评论区标题
           value: 参与讨论
 
+    - group: page
+      label: 独立页面
+      formSchema:
+        - $formkit: switch
+          name: show_about_sidebar
+          label: 显示「关于本站」侧栏
+          help: 关闭后独立自定义页面右侧的关于本站模块隐藏，正文区域自动铺满。
+          value: true
+        - $formkit: text
+          name: about_title
+          label: 侧栏标题
+          value: 关于本站
+        - $formkit: textarea
+          name: about_content
+          label: 侧栏内容
+          help: 留空时使用「页脚与备案」中配置的页脚描述，支持换行。
+          value: ""
+
     - group: categories
       label: 分类页
       formSchema:
