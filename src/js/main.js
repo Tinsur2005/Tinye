@@ -1843,9 +1843,6 @@ function ensureLogoutConfirmModal() {
   overlay.innerHTML = `
     <div class="login-modal-backdrop" data-logout-confirm-close></div>
     <div class="login-modal-dialog logout-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-desc">
-      <span class="logout-confirm-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-      </span>
       <h2 class="logout-confirm-title" id="logout-confirm-title">确认退出登录？</h2>
       <p class="logout-confirm-desc" id="logout-confirm-desc">退出后需要重新登录才能使用账户相关功能。</p>
       <div class="logout-confirm-actions">

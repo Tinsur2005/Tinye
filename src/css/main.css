@@ -151,8 +151,6 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
 
 /* 退出登录二次确认弹窗 */
 .logout-confirm-dialog{width:min(400px,100%);padding:28px 26px 24px;text-align:center}
-.logout-confirm-icon{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 18px;border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
-.logout-confirm-icon svg{width:26px;height:26px}
 .logout-confirm-title{margin:0;color:var(--ink);font:650 21px/1.35 var(--font-display);letter-spacing:-.02em}
 .logout-confirm-desc{margin:9px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.75}
 .logout-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:24px}
