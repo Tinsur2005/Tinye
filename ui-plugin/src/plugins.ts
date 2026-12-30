@@ -44,6 +44,12 @@ export const REQUIRED_PLUGINS: RequiredPlugin[] = [
     purpose: "主题顶部搜索入口与全站搜索弹窗",
     minVersion: "1.8.0",
   },
+  {
+    name: "PluginCommentWidget",
+    displayName: "评论组件",
+    purpose: "文章页评论区展示与评论交互",
+    minVersion: "3.0.0",
+  },
 ];
 
 export const RECOMMENDED_PLUGINS: RecommendedPlugin[] = [
