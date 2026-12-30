@@ -763,18 +763,22 @@ html.tinye-gateway-embedded .tinye-gateway-page {
   background: transparent;
 }
 
-html.tinye-gateway-embedded .gateway-wrapper.tinye-auth-wrapper {
+html.tinye-gateway-embedded .tinye-gateway-page .gateway-wrapper.tinye-auth-wrapper {
   min-height: 0;
-  padding: 0;
+  padding: 16px 0 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 14px;
+  gap: 16px;
 }
 
 html.tinye-gateway-embedded .tinye-auth-brand {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 40px;
 }
 
 html.tinye-gateway-embedded .tinye-auth-extra .returntosite-content {
