@@ -1764,7 +1764,10 @@ function ensureLoginModal() {
     if (event.target.closest('[data-login-modal-close]')) closeLoginModal();
   });
   const frame = overlay.querySelector('[data-login-modal-frame]');
+  let frameObserver = null;
   frame.addEventListener('load', () => {
+    frameObserver?.disconnect();
+    frameObserver = null;
     if (overlay.hidden || !frame.contentWindow) return;
     let doc;
     let pathname;
@@ -1780,15 +1783,18 @@ function ensureLoginModal() {
       window.setTimeout(() => location.reload(), 120);
       return;
     }
+    const content = doc.querySelector('.tinye-auth-wrapper') || doc.body;
     const resize = () => {
       try {
-        const height = Math.min(Math.max(doc.documentElement.scrollHeight, 360), window.innerHeight - 48);
+        const contentHeight = content ? content.getBoundingClientRect().height : doc.body.scrollHeight;
+        const height = Math.min(Math.max(Math.ceil(contentHeight), 360), window.innerHeight - 48);
         frame.style.height = `${height}px`;
       } catch {}
     };
     resize();
-    if (typeof ResizeObserver !== 'undefined' && doc.body) {
-      new ResizeObserver(resize).observe(doc.body);
+    if (typeof ResizeObserver !== 'undefined' && content) {
+      frameObserver = new ResizeObserver(resize);
+      frameObserver.observe(content);
     }
   });
   document.addEventListener('keydown', event => {
