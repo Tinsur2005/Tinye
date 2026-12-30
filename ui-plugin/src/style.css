@@ -188,6 +188,29 @@
     font-weight: 500;
   }
 
+  .tinye-dependency-item__actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .tinye-dependency-item__market {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-color-primary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  .tinye-dependency-item__market:hover {
+    text-decoration: underline;
+  }
+
   .tinye-dependency-item__desc {
     margin-top: 4px;
     color: var(--ui-color-foreground-muted);
@@ -261,6 +284,10 @@
     .tinye-dependency-item {
       align-items: flex-start;
       flex-direction: column;
+    }
+
+    .tinye-dependency-item__actions {
+      align-items: flex-start;
     }
 
     .tinye-dependency-badge--warning {

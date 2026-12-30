@@ -35,6 +35,10 @@ function goPlugins() {
   void router.push("/plugins");
 }
 
+function goAppStore(keyword: string) {
+  void router.push({ path: "/app-store", query: { keyword } });
+}
+
 function backToThemeSettings() {
   const theme = typeof route.query.theme === "string" ? route.query.theme : undefined;
   void router.push({
@@ -93,22 +97,32 @@ function backToThemeSettings() {
                 </div>
                 <div class="tinye-dependency-item__desc">{{ plugin.purpose }} · 建议版本 ≥ {{ plugin.minVersion }}</div>
               </div>
-              <span v-if="loading" class="tinye-dependency-badge">检查中…</span>
-              <span
-                v-else-if="missing.some(item => item.name === plugin.name)"
-                class="tinye-dependency-badge tinye-dependency-badge--warning"
-              >
-                未安装 · 对应功能不可用
-              </span>
-              <span
-                v-else-if="outdated.some(item => item.name === plugin.name)"
-                class="tinye-dependency-badge tinye-dependency-badge--warning"
-              >
-                版本偏低 · 当前 {{ outdated.find(item => item.name === plugin.name)?.installedVersion }}，建议 ≥ {{ plugin.minVersion }}
-              </span>
-              <span v-else class="tinye-dependency-badge tinye-dependency-badge--success">
-                已安装并启用 · v{{ installed.find(item => item.name === plugin.name)?.installedVersion }}
-              </span>
+              <div class="tinye-dependency-item__actions">
+                <span v-if="loading" class="tinye-dependency-badge">检查中…</span>
+                <span
+                  v-else-if="missing.some(item => item.name === plugin.name)"
+                  class="tinye-dependency-badge tinye-dependency-badge--warning"
+                >
+                  未安装 · 对应功能不可用
+                </span>
+                <span
+                  v-else-if="outdated.some(item => item.name === plugin.name)"
+                  class="tinye-dependency-badge tinye-dependency-badge--warning"
+                >
+                  版本偏低 · 当前 {{ outdated.find(item => item.name === plugin.name)?.installedVersion }}，建议 ≥ {{ plugin.minVersion }}
+                </span>
+                <span v-else class="tinye-dependency-badge tinye-dependency-badge--success">
+                  已安装并启用 · v{{ installed.find(item => item.name === plugin.name)?.installedVersion }}
+                </span>
+                <button
+                  v-if="!loading && missing.some(item => item.name === plugin.name)"
+                  type="button"
+                  class="tinye-dependency-item__market"
+                  @click="goAppStore(plugin.displayName)"
+                >
+                  前往应用市场安装
+                </button>
+              </div>
             </div>
           </div>
         </VCard>
