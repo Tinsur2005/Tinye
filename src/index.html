@@ -12,7 +12,7 @@
       <div class="code-window" th:classappend="${theme.config.hero.show_code_mobile == false} ? ' is-hidden-mobile' : ''" th:if="${theme.config.hero.show_code}"><div class="code-header"><div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div><span th:text="${theme.config.hero.code_filename}">developer.json</span></div><pre tabindex="0"><code><span class="code-line" th:each="line,iterStat : ${theme.config.hero.code_lines}"><span class="code-text" th:text="${line}">代码行</span><span class="typing-cursor code-cursor" th:if="${iterStat.last}" aria-hidden="true"></span></span></code></pre><div class="code-note"><span th:text="${theme.config.hero.code_note}">保持好奇，持续构建</span><span class="code-status"><i class="code-status-dot" aria-hidden="true"></i><span th:text="${theme.config.hero.code_status}">运行中</span></span></div></div>
     </div>
   </section>
-  <div class="content-grid container">
+  <div class="content-grid container" th:classappend="${theme.config.home.show_sidebar == false ? ' no-sidebar' : ''}">
     <section id="latest" aria-labelledby="latest-title"><div class="section-heading"><div><h2 id="latest-title" th:text="${theme.config.home.latest_title}">最新文章</h2><p th:text="${theme.config.home.latest_subtitle}">最近写下的技术实践与思考</p></div></div>
       <div class="post-list-wrap" data-post-list-wrap>
         <div class="post-list" id="post-list" data-post-list><th:block th:each="post : ${posts.items}"><include src="post-card.html" /></th:block></div>
