@@ -41,5 +41,42 @@
         </div>
       </main>
     </div>
+
+    <script>
+      (() => {
+        const form = document.getElementById('logout-form');
+        if (!form) return;
+
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const submitButton = form.querySelector('button[type="submit"]');
+          const originalText = submitButton?.textContent || '';
+          if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = '正在退出…';
+          }
+
+          try {
+            const response = await fetch(form.action, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: new URLSearchParams(new FormData(form)),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            location.assign('/');
+          } catch {
+            if (submitButton) {
+              submitButton.disabled = false;
+              submitButton.textContent = originalText;
+            }
+            form.submit();
+          }
+        });
+      })();
+    </script>
   </th:block>
 </html>
