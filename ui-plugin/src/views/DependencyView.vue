@@ -2,11 +2,15 @@
 import { VAlert, VButton, VCard, VPageHeader } from "@halo-dev/components";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { REQUIRED_PLUGINS, usePluginCheck } from "../plugins";
+import { RECOMMENDED_PLUGINS, REQUIRED_PLUGINS, usePluginCheck } from "../plugins";
 
 const route = useRoute();
 const router = useRouter();
-const { loading, error, missing, outdated, installed, refreshed, refresh } = usePluginCheck();
+const { loading, error, missing, outdated, installed, recommended, refreshed, refresh } = usePluginCheck();
+
+function recommendedState(name: string) {
+  return recommended.value.find(item => item.name === name);
+}
 
 const hasIssues = computed(() => missing.value.length > 0 || outdated.value.length > 0);
 
@@ -107,6 +111,41 @@ function backToThemeSettings() {
               </span>
             </div>
           </div>
+        </VCard>
+
+        <VCard title="推荐插件列表">
+          <div class="tinye-dependency-list">
+            <div v-for="plugin in RECOMMENDED_PLUGINS" :key="plugin.name" class="tinye-dependency-item">
+              <div class="tinye-dependency-item__main">
+                <div class="tinye-dependency-item__name">
+                  {{ plugin.displayName }}
+                  <code>{{ plugin.name }}</code>
+                </div>
+                <div class="tinye-dependency-item__desc">{{ plugin.purpose }}</div>
+                <a
+                  class="tinye-dependency-item__link"
+                  :href="plugin.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  查看插件项目 ↗
+                </a>
+              </div>
+              <span v-if="loading" class="tinye-dependency-badge">检查中…</span>
+              <span
+                v-else-if="recommendedState(plugin.name)?.enabled"
+                class="tinye-dependency-badge tinye-dependency-badge--success"
+              >
+                已安装并启用 · v{{ recommendedState(plugin.name)?.installedVersion }}
+              </span>
+              <span v-else class="tinye-dependency-badge tinye-dependency-badge--warning">
+                可选安装 · 未启用，安装后获得{{ plugin.benefit }}
+              </span>
+            </div>
+          </div>
+          <p class="tinye-dependency-recommend-note">
+            推荐插件为可选项，未安装或未启用不影响主题基础功能；按需安装并启用后即可获得对应扩展能力。
+          </p>
         </VCard>
 
         <p v-if="refreshed" class="tinye-dependencies__time">上次检查：{{ refreshed }}</p>

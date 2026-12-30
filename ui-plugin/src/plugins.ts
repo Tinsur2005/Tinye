@@ -12,6 +12,19 @@ export interface PluginCheckItem extends RequiredPlugin {
   installedVersion?: string;
 }
 
+export interface RecommendedPlugin {
+  name: string;
+  displayName: string;
+  purpose: string;
+  url: string;
+  benefit: string;
+}
+
+export interface RecommendedPluginCheckItem extends RecommendedPlugin {
+  enabled: boolean;
+  installedVersion?: string;
+}
+
 export const REQUIRED_PLUGINS: RequiredPlugin[] = [
   {
     name: "PluginLinks",
@@ -33,11 +46,22 @@ export const REQUIRED_PLUGINS: RequiredPlugin[] = [
   },
 ];
 
+export const RECOMMENDED_PLUGINS: RecommendedPlugin[] = [
+  {
+    name: "auth-connect",
+    displayName: "AuthConnect 第三方登录",
+    purpose: "接入 GitHub、Gitee、QQ 等官方 OAuth2 登录，支持登录页展示、已登录用户绑定与解绑，并可扩展更多第三方登录方式。",
+    url: "https://github.com/Tinsur2005/auth-connect",
+    benefit: "第三方登录与账号绑定功能",
+  },
+];
+
 const loading = ref(true);
 const error = ref("");
 const missing = ref<PluginCheckItem[]>([]);
 const outdated = ref<PluginCheckItem[]>([]);
 const installed = ref<PluginCheckItem[]>([]);
+const recommended = ref<RecommendedPluginCheckItem[]>([]);
 const refreshed = ref("");
 let loaded = false;
 
@@ -125,6 +149,14 @@ async function refresh() {
     missing.value = missingItems;
     outdated.value = outdatedItems;
     installed.value = readyItems;
+    recommended.value = RECOMMENDED_PLUGINS.map(plugin => {
+      const state = plugins.get(plugin.name);
+      return {
+        ...plugin,
+        enabled: Boolean(state?.started),
+        installedVersion: state?.version || undefined,
+      };
+    });
     refreshed.value = new Date().toLocaleTimeString("zh-CN", { hour12: false });
   } catch (cause: unknown) {
     const status = (cause as { response?: { status?: number } })?.response?.status;
@@ -134,6 +166,7 @@ async function refresh() {
     missing.value = REQUIRED_PLUGINS.slice();
     outdated.value = [];
     installed.value = [];
+    recommended.value = RECOMMENDED_PLUGINS.map(plugin => ({ ...plugin, enabled: false }));
   } finally {
     loading.value = false;
   }
@@ -144,5 +177,5 @@ export function usePluginCheck() {
     loaded = true;
     void refresh();
   }
-  return { loading, error, missing, outdated, installed, refreshed, refresh };
+  return { loading, error, missing, outdated, installed, recommended, refreshed, refresh };
 }

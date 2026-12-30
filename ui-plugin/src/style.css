@@ -195,6 +195,27 @@
     line-height: 1.6;
   }
 
+  .tinye-dependency-item__link {
+    display: inline-flex;
+    margin-top: 6px;
+    color: var(--ui-color-primary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration: none;
+  }
+
+  .tinye-dependency-item__link:hover {
+    text-decoration: underline;
+  }
+
+  .tinye-dependency-recommend-note {
+    margin: 12px 0 0;
+    color: var(--ui-color-foreground-muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
   .tinye-dependency-badge {
     flex: 0 0 auto;
     padding: 3px 8px;
@@ -206,9 +227,13 @@
   }
 
   .tinye-dependency-badge--warning {
+    max-width: 55%;
     background: var(--ui-color-warning-soft);
     color: var(--ui-color-warning-strong);
     font-weight: 600;
+    line-height: 1.5;
+    text-align: right;
+    white-space: normal;
   }
 
   .tinye-dependency-badge--success {
@@ -236,6 +261,11 @@
     .tinye-dependency-item {
       align-items: flex-start;
       flex-direction: column;
+    }
+
+    .tinye-dependency-badge--warning {
+      max-width: 100%;
+      text-align: left;
     }
   }
 }
