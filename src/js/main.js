@@ -1719,7 +1719,16 @@ function initializeLatestCommentPreviews() {
   });
 }
 
+function shouldTakeOverUserCenter() {
+  return window.__TINYE_AUTH_SETTINGS__?.takeoverUserCenter !== false;
+}
+
+function shouldTakeOverLogin() {
+  return window.__TINYE_AUTH_SETTINGS__?.takeoverLogin !== false;
+}
+
 function userProfilePath(data) {
+  if (!shouldTakeOverUserCenter()) return '/uc';
   const profile = data?.user ?? data;
   const username = profile?.metadata?.name ?? profile?.name ?? '';
   if (!username || username === 'anonymousUser') return '/uc';
@@ -2506,7 +2515,7 @@ document.addEventListener('click', event => {
     return;
   }
   const loginTrigger = event.target.closest('[data-login-mode="modal"]');
-  if (loginTrigger) {
+  if (loginTrigger && shouldTakeOverLogin()) {
     event.preventDefault();
     openLoginModal(loginTrigger);
     return;

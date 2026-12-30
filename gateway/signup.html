@@ -1,10 +1,17 @@
 <!DOCTYPE html>
 <html
   xmlns:th="http://www.thymeleaf.org"
-  th:replace="~{gateway_fragments/layout :: layout(title = |#{title} - ${site.title}|, head = null, body = ~{::body})}"
+  th:replace="~{gateway_fragments/auth_layout :: layout(title = |#{title} - ${site.title}|, head = ~{::head}, body = ~{::body}, themed = ${theme.config.auth?.takeover_signup != false})}"
 >
+  <th:block th:fragment="head">
+    <style th:unless="${theme.config.auth?.takeover_signup != false}">
+      .signup-page-wrapper {
+        max-width: 38em;
+      }
+    </style>
+  </th:block>
   <th:block th:fragment="body">
-    <div class="gateway-wrapper tinye-auth-wrapper">
+    <div class="gateway-wrapper tinye-auth-wrapper" th:if="${theme.config.auth?.takeover_signup != false}">
       <a
         class="tinye-auth-brand"
         th:href="@{/}"
@@ -46,7 +53,19 @@
       </main>
     </div>
 
-    <script>
+    <div class="gateway-wrapper signup-page-wrapper" th:unless="${theme.config.auth?.takeover_signup != false}">
+      <div th:replace="~{gateway_fragments/common::haloLogo}"></div>
+      <div class="halo-form-wrapper">
+        <h1 class="form-title" th:text="#{title}"></h1>
+        <form th:replace="~{gateway_fragments/signup::form}"></form>
+        <div th:replace="~{gateway_fragments/common::socialAuthProviders}"></div>
+      </div>
+      <div th:replace="~{gateway_fragments/common::loginNoticeContent}"></div>
+      <div th:replace="~{gateway_fragments/common::returnToSiteContent}"></div>
+      <div th:replace="~{gateway_fragments/common::languageSwitcher}"></div>
+    </div>
+
+    <script th:if="${theme.config.auth?.takeover_signup != false}">
       (() => {
         const embedded =
           new URLSearchParams(location.search).get('embed') === '1' || window.self !== window.top;

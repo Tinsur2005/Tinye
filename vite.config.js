@@ -13,14 +13,17 @@ function copyGatewayTemplates() {
       if (existsSync(source)) {
         cpSync(source, target, { recursive: true });
         const gatewayCss = resolve(target, 'assets/gateway.css');
-        const gatewayLayout = resolve(target, 'gateway_fragments/layout.html');
-        if (existsSync(gatewayCss) && existsSync(gatewayLayout)) {
+        if (existsSync(gatewayCss)) {
           const hash = createHash('sha256').update(readFileSync(gatewayCss)).digest('hex').slice(0, 8);
-          const layout = readFileSync(gatewayLayout, 'utf8');
-          writeFileSync(
-            gatewayLayout,
-            layout.replace('${theme.spec.version}', `\${theme.spec.version + '-${hash}'}`)
-          );
+          for (const layoutPath of ['gateway_fragments/layout.html', 'gateway_fragments/auth_layout.html']) {
+            const layoutFile = resolve(target, layoutPath);
+            if (!existsSync(layoutFile)) continue;
+            const layout = readFileSync(layoutFile, 'utf8');
+            writeFileSync(
+              layoutFile,
+              layout.replace('${theme.spec.version}', `\${theme.spec.version + '-${hash}'}`)
+            );
+          }
         }
       }
     },

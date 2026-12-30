@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="csrf-token" th:if="${csrfToken != null}" th:content="${csrfToken}" />
+  <meta name="tinye-auth-settings" th:content="|login=${theme.config.auth?.takeover_login != false};signup=${theme.config.auth?.takeover_signup != false};user_center=${theme.config.auth?.takeover_user_center != false}|" />
+  <script th:inline="javascript">
+    window.__TINYE_AUTH_SETTINGS__ = {
+      takeoverLogin: /*[[${theme.config.auth?.takeover_login != false}]]*/ true,
+      takeoverSignup: /*[[${theme.config.auth?.takeover_signup != false}]]*/ true,
+      takeoverUserCenter: /*[[${theme.config.auth?.takeover_user_center != false}]]*/ true
+    };
+  </script>
   <slot name="head"><title th:text="${site.title}">Tinye</title></slot>
   <script th:inline="javascript">
     (() => {
@@ -161,7 +169,7 @@
         <button class="icon-button search-toggle" th:if="${theme.config.navigation.show_search and pluginFinder.available('PluginSearchWidget', '>=1.8.0')}" type="button" aria-label="全站搜索" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></button>
         <button class="icon-button theme-toggle" th:if="${theme.config.appearance.allow_theme_toggle}" type="button" aria-label="切换深色模式"><svg class="icon theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"/></svg></button>
         <div class="nav-user">
-          <a class="user-entry" sec:authorize="isAnonymous()" th:href="@{/login}" th:attr="data-login-mode=${!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect'}" aria-label="登录" title="登录"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></a>
+          <a class="user-entry" sec:authorize="isAnonymous()" th:href="@{/login}" th:attr="data-login-mode=${theme.config.auth?.takeover_login == false ? 'redirect' : (!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect')}" aria-label="登录" title="登录"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></a>
           <div class="nav-user-account" sec:authorize="isAuthenticated()">
             <button class="user-entry user-entry-account" type="button" aria-label="账户菜单" title="账户菜单" aria-haspopup="true" data-user-link><span class="user-avatar" data-user-avatar><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span></button>
             <div class="user-dropdown" role="menu" aria-label="账户菜单">
@@ -227,7 +235,7 @@
             <span class="mobile-user-avatar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.4 3.6-5.5 8-5.5s8 2.1 8 5.5"/></svg></span>
             <span class="mobile-user-meta"><strong>未登录</strong><small>登录后可使用用户中心</small></span>
           </div>
-          <a class="mobile-user-login" th:href="@{/login}" th:attr="data-login-mode=${!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect'}">登录</a>
+          <a class="mobile-user-login" th:href="@{/login}" th:attr="data-login-mode=${theme.config.auth?.takeover_login == false ? 'redirect' : (!#strings.isEmpty(theme.config.navigation.login_mode) ? theme.config.navigation.login_mode : 'redirect')}">登录</a>
         </section>
       </div>
     </div>

@@ -540,6 +540,40 @@ spec:
             - { label: 流式加载（加载更多按钮）, value: load_more }
             - { label: 传统分页, value: pagination }
 
+    - group: auth
+      label: 系统页面接管
+      formSchema:
+        - $el: div
+          attrs:
+            class: "text-sm"
+            style: |
+              margin-bottom: 1rem;
+              margin-top: -0.5rem;
+              padding: 0.75rem 1rem;
+              background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+              border-radius: 0.5rem;
+              border: 1px solid #bae6fd;
+              color: #0369a1;
+              line-height: 1.6;
+          children:
+            - $el: span
+              children: "以下开关控制主题是否接管 Halo 系统页面：开启时使用主题自定义页面，关闭时使用 Halo 默认页面。保存后刷新页面生效；关闭登录页接管时，导航栏登录入口会自动改为跳转到系统登录页。"
+        - $formkit: switch
+          name: takeover_login
+          label: 接管系统登录页
+          help: 开启后使用 Tinye 主题的登录页；关闭后使用 Halo 默认登录页。
+          value: true
+        - $formkit: switch
+          name: takeover_signup
+          label: 接管系统注册页
+          help: 开启后使用 Tinye 主题的注册页；关闭后使用 Halo 默认注册页。
+          value: true
+        - $formkit: switch
+          name: takeover_user_center
+          label: 接管系统用户中心
+          help: 开启后访问 /uc 会跳转到主题个人主页；关闭后使用 Halo 默认用户中心。修改后刷新页面生效。
+          value: true
+
     - group: hero
       label: 首页个人介绍
       formSchema:

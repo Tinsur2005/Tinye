@@ -6,6 +6,34 @@ import DependencyView from "./views/DependencyView.vue";
 import UcRedirect from "./uc/UcRedirect.vue";
 import "./style.css";
 
+async function readTakeoverUserCenter() {
+  if (!window.location.pathname.startsWith("/uc")) return true;
+  try {
+    const response = await fetch("/", {
+      credentials: "same-origin",
+      headers: { Accept: "text/html" },
+      cache: "no-store",
+    });
+    if (!response.ok) return true;
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const content = doc
+      .querySelector('meta[name="tinye-auth-settings"]')
+      ?.getAttribute("content") || "";
+    const settings: Record<string, string> = {};
+    content.split(";").forEach((item) => {
+      const index = item.indexOf("=");
+      if (index < 0) return;
+      settings[item.slice(0, index).trim()] = item.slice(index + 1).trim();
+    });
+    return settings.user_center !== "0";
+  } catch {
+    return true;
+  }
+}
+
+const takeoverUserCenter = await readTakeoverUserCenter();
+
 export default definePlugin({
   components: {},
   formkit: {
@@ -30,37 +58,39 @@ export default definePlugin({
       },
     },
   ],
-  ucRoutes: [
-    {
-      path: "/",
-      name: "Root",
-      component: UcRedirect,
-      children: [
+  ucRoutes: takeoverUserCenter
+    ? [
         {
-          path: ":pathMatch(.*)*",
-          name: "TinyeUcCatchAll",
+          path: "/",
+          name: "Root",
+          component: UcRedirect,
+          children: [
+            {
+              path: ":pathMatch(.*)*",
+              name: "TinyeUcCatchAll",
+              component: UcRedirect,
+            },
+          ],
+        },
+        {
+          path: "/profile",
+          name: "TinyeUcProfile",
           component: UcRedirect,
         },
-      ],
-    },
-    {
-      path: "/profile",
-      name: "TinyeUcProfile",
-      component: UcRedirect,
-    },
-    {
-      path: "/posts",
-      name: "PostsRoot",
-      component: UcRedirect,
-      props: { tab: "home" },
-    },
-    {
-      path: "/notifications",
-      name: "NotificationsRoot",
-      component: UcRedirect,
-      props: { tab: "notifications" },
-    },
-  ],
+        {
+          path: "/posts",
+          name: "PostsRoot",
+          component: UcRedirect,
+          props: { tab: "home" },
+        },
+        {
+          path: "/notifications",
+          name: "NotificationsRoot",
+          component: UcRedirect,
+          props: { tab: "notifications" },
+        },
+      ]
+    : [],
   extensionPoints: {
     "console:dashboard:widgets:create": () => {
       return [
