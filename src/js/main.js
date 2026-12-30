@@ -37,7 +37,6 @@ const PAGE_LOADER_MIN_VISIBLE = 260;
 let loaderVisit = null;
 let loaderUsesNativeTransition = false;
 let lazyImageObserver = null;
-let commentEnhancementCleanup = null;
 let userModuleRequest = null;
 let currentUserDetail = null;
 let loginModal = null;
@@ -943,89 +942,6 @@ function initializeCommentScripts(container, isNavigation) {
   });
 }
 
-function initializeCommentEnhancement(signal) {
-  commentEnhancementCleanup?.();
-  commentEnhancementCleanup = null;
-  if (!('MutationObserver' in window)) return;
-  const sections = [...document.querySelectorAll('.comments-section')];
-  if (!sections.length) return;
-
-  const observedRoots = new WeakSet();
-  const autoExpanded = new WeakSet();
-  const loadAttempts = new WeakMap();
-  const observers = [];
-  let scanScheduled = false;
-
-  const observeRoot = root => {
-    if (!root || observedRoots.has(root)) return;
-    observedRoots.add(root);
-    const observer = new MutationObserver(scheduleScan);
-    observer.observe(root, { childList: true, subtree: true });
-    observers.push(observer);
-  };
-
-  const expandReplies = host => {
-    if (host.detail || host.configMapData?.basic?.withReplies) return;
-    if (host.showReplies || host.showReplyForm) { autoExpanded.add(host); return; }
-    if (autoExpanded.has(host)) return;
-    if ((host.comment?.status?.visibleReplyCount || 0) > 0) {
-      autoExpanded.add(host);
-      host.showReplies = true;
-    }
-  };
-
-  const loadAllReplies = host => {
-    if (host.targetOnly || host.loading || !host.hasNext) return;
-    const button = host.shadowRoot?.querySelector('.replies-next .replies-next-button');
-    if (!button || button.getAttribute('aria-disabled') === 'true') return;
-    const attempts = loadAttempts.get(host) || 0;
-    if (attempts >= 20) return;
-    loadAttempts.set(host, attempts + 1);
-    button.click();
-  };
-
-  const scanHost = host => {
-    const shadowRoot = host.shadowRoot;
-    if (!shadowRoot) return;
-    observeRoot(shadowRoot);
-    const tag = host.tagName.toLowerCase();
-    if (tag === 'comment-item') expandReplies(host);
-    else if (tag === 'comment-replies') loadAllReplies(host);
-    scanTree(shadowRoot);
-  };
-
-  const scanTree = root => {
-    for (const node of root.querySelectorAll('*')) {
-      if (node.shadowRoot) scanHost(node);
-    }
-  };
-
-  const scanNow = () => {
-    if (signal.aborted) return;
-    sections.forEach(section => { if (section.isConnected) scanTree(section); });
-  };
-
-  const scheduleScan = () => {
-    if (signal.aborted || scanScheduled) return;
-    scanScheduled = true;
-    queueMicrotask(() => {
-      scanScheduled = false;
-      scanNow();
-    });
-  };
-
-  const outerObserver = new MutationObserver(scheduleScan);
-  sections.forEach(section => outerObserver.observe(section, { childList: true, subtree: true }));
-  observers.push(outerObserver);
-
-  commentEnhancementCleanup = () => {
-    observers.forEach(observer => observer.disconnect());
-    observers.length = 0;
-  };
-
-  signal.addEventListener('abort', commentEnhancementCleanup, { once: true });
-  scanNow();
-}
 
 function initializeApplicationForm() {
   const form = document.getElementById('link-application-form');
@@ -2119,7 +2035,6 @@ function initializePage(isNavigation = false) {
   initializeApplicationForm();
   setupLazyImages(pageAbort.signal);
   initializeCommentScripts(document.getElementById('swup'), isNavigation);
-  initializeCommentEnhancement(pageAbort.signal);
   syncActiveNavigation(); hideUnavailablePluginLinks(); updateThemeButtons();
   if (isNavigation && root.classList.contains('swup-native')) navIndicatorPending = true;
   else { navIndicatorPending = false; refreshNavIndicator(); }
