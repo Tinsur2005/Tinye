@@ -190,3 +190,6 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
   .meta-date-full{display:none}
   .meta-date-short{display:inline}
 }
+@media(max-width:820px){
+  .code-window.is-hidden-mobile{display:none}
+}

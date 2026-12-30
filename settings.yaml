@@ -688,6 +688,11 @@ spec:
           name: show_code
           label: 显示代码窗口
           value: true
+        - $formkit: switch
+          name: show_code_mobile
+          label: 移动端显示代码窗口
+          help: 关闭后手机等窄屏设备不显示首页代码窗口，桌面端不受影响。
+          value: true
         - $formkit: text
           name: code_filename
           label: 代码窗口文件名
