@@ -148,3 +148,21 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
 .announcement-button-icon svg{width:100%;height:100%;display:block}
 @media(max-width:600px){.announcement-overlay{padding:16px}.announcement-modal{padding:30px 22px 24px;border-radius:20px}.announcement-title{font-size:20px}.announcement-actions{flex-direction:column}.announcement-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.announcement-overlay,.announcement-modal,.announcement-button{transition:none}}
+
+/* 退出登录二次确认弹窗 */
+.logout-confirm-dialog{width:min(400px,100%);padding:28px 26px 24px;text-align:center}
+.logout-confirm-icon{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 18px;border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+.logout-confirm-icon svg{width:26px;height:26px}
+.logout-confirm-title{margin:0;color:var(--ink);font:650 21px/1.35 var(--font-display);letter-spacing:-.02em}
+.logout-confirm-desc{margin:9px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.75}
+.logout-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:24px}
+.logout-confirm-button{height:44px;padding:0 16px;border-radius:10px;font:600 var(--fs-sm)/1 var(--font-body);cursor:pointer;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.logout-confirm-button:hover{transform:translateY(-1px)}
+.logout-confirm-button:active{transform:translateY(0)}
+.logout-confirm-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.logout-confirm-cancel{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.logout-confirm-cancel:hover{border-color:var(--accent);background:var(--surface-soft)}
+.logout-confirm-submit{border:1px solid transparent;background:var(--accent);color:#fff;box-shadow:0 10px 22px color-mix(in srgb,var(--accent) 24%,transparent)}
+.logout-confirm-submit:hover{background:var(--accent-hover)}
+@media(max-width:480px){.logout-confirm-dialog{padding:24px 20px 20px}.logout-confirm-title{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.logout-confirm-button{transition:none}}

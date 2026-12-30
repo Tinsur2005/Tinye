@@ -43,6 +43,9 @@ let currentUserDetail = null;
 let loginModal = null;
 let loginModalTrigger = null;
 let loginModalCloseTimer = null;
+let logoutConfirmModal = null;
+let logoutConfirmTrigger = null;
+let logoutConfirmCloseTimer = null;
 let logoutInProgress = false;
 const LAZY_ROOT_MARGIN = 320;
 const LAZY_MIN_EDGE = 44;
@@ -1832,6 +1835,71 @@ function closeLoginModal() {
   }, 200);
 }
 
+function ensureLogoutConfirmModal() {
+  if (logoutConfirmModal) return logoutConfirmModal;
+  const overlay = document.createElement('div');
+  overlay.className = 'login-modal logout-confirm-modal';
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="login-modal-backdrop" data-logout-confirm-close></div>
+    <div class="login-modal-dialog logout-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-desc">
+      <span class="logout-confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+      </span>
+      <h2 class="logout-confirm-title" id="logout-confirm-title">确认退出登录？</h2>
+      <p class="logout-confirm-desc" id="logout-confirm-desc">退出后需要重新登录才能使用账户相关功能。</p>
+      <div class="logout-confirm-actions">
+        <button class="logout-confirm-button logout-confirm-cancel" type="button" data-logout-confirm-close>取消</button>
+        <button class="logout-confirm-button logout-confirm-submit" type="button" data-logout-confirm-submit>退出登录</button>
+      </div>
+    </div>`;
+  overlay.addEventListener('click', event => {
+    if (event.target.closest('[data-logout-confirm-submit]')) {
+      const trigger = logoutConfirmTrigger;
+      closeLogoutConfirm(false);
+      logoutAndReturn(trigger);
+      return;
+    }
+    if (event.target.closest('[data-logout-confirm-close]')) closeLogoutConfirm();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !logoutConfirmModal || logoutConfirmModal.hidden) return;
+    event.preventDefault();
+    closeLogoutConfirm();
+  });
+  document.body.append(overlay);
+  logoutConfirmModal = overlay;
+  return overlay;
+}
+
+function openLogoutConfirm(trigger) {
+  const overlay = ensureLogoutConfirmModal();
+  logoutConfirmTrigger = trigger || null;
+  if (logoutConfirmCloseTimer) {
+    window.clearTimeout(logoutConfirmCloseTimer);
+    logoutConfirmCloseTimer = null;
+  }
+  if (trigger?.closest('.mobile-menu')) setMobileDrawer(false);
+  else closeMobileUserMenu();
+  overlay.hidden = false;
+  root.classList.add('login-modal-open');
+  requestAnimationFrame(() => overlay.classList.add('is-open'));
+  overlay.querySelector('[data-logout-confirm-close]')?.focus({ preventScroll: true });
+}
+
+function closeLogoutConfirm(restoreFocus = true) {
+  if (!logoutConfirmModal || logoutConfirmModal.hidden) return;
+  logoutConfirmModal.classList.remove('is-open');
+  if (!loginModal || loginModal.hidden) root.classList.remove('login-modal-open');
+  const trigger = logoutConfirmTrigger;
+  logoutConfirmTrigger = null;
+  logoutConfirmCloseTimer = window.setTimeout(() => {
+    if (!logoutConfirmModal || logoutConfirmModal.classList.contains('is-open')) return;
+    logoutConfirmModal.hidden = true;
+    if (restoreFocus) trigger?.focus?.({ preventScroll: true });
+  }, 200);
+}
+
 async function logoutAndReturn(trigger) {
   if (logoutInProgress) return;
   logoutInProgress = true;
@@ -2358,7 +2426,7 @@ document.addEventListener('click', event => {
   const logoutTrigger = event.target.closest('a[data-logout]');
   if (logoutTrigger) {
     event.preventDefault();
-    logoutAndReturn(logoutTrigger);
+    openLogoutConfirm(logoutTrigger);
     return;
   }
   const loginTrigger = event.target.closest('[data-login-mode="modal"]');
