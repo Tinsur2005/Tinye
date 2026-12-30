@@ -1128,10 +1128,10 @@ spec:
         - $formkit: array
           name: sidebar_modules
           label: 独立页面侧边栏模块
-          help: 留空时沿用下方「关于本站」旧版设置；添加模块后按列表顺序显示，并取代旧版侧栏设置。
+          help: 留空时默认显示「关于本站」模块，内容取「页脚与备案」中的页脚描述；添加模块后按列表顺序显示，并取代默认模块。
           value: []
           addLabel: 添加侧栏模块
-          emptyText: 尚未添加模块，当前沿用旧版「关于本站」设置
+          emptyText: 尚未添加模块，当前使用默认「关于本站」模块
           itemLabels:
             - { type: text, label: "$value.type" }
             - { type: text, label: "$value.title" }
@@ -1144,13 +1144,14 @@ spec:
                 - { label: 最新发布, value: latest_posts }
                 - { label: 常用标签, value: tags }
                 - { label: 博客统计, value: stats }
+                - { label: 关于本站, value: about }
                 - { label: 自定义文本, value: text }
                 - { label: 自定义图片, value: image }
                 - { label: 自定义链接, value: link }
             - $formkit: text
               name: title
               label: 模块标题
-              help: 最新发布、常用标签和博客统计留空时使用默认标题；自定义文本、图片和链接留空时不显示标题。
+              help: 最新发布、常用标签、博客统计和关于本站留空时使用默认标题；自定义文本、图片和链接留空时不显示标题。
               value: ""
             - $formkit: switch
               name: mobile
@@ -1176,7 +1177,12 @@ spec:
               help: 支持换行；内容为空时模块自动隐藏。
               if: "$value.type === 'text'"
               value: ""
-
+            - $formkit: textarea
+              name: about_content
+              label: 侧栏内容
+              help: 留空时使用「页脚与备案」中配置的页脚描述，支持换行。
+              if: "$value.type === 'about'"
+              value: ""
             - $formkit: attachment
               name: image
               label: 图片
@@ -1209,20 +1215,7 @@ spec:
               options:
                 - { label: 本页打开, value: _self }
                 - { label: 新标签页打开, value: _blank }
-        - $formkit: switch
-          name: show_about_sidebar
-          label: 显示「关于本站」侧栏
-          help: 仅在未添加侧边栏模块时生效；关闭后独立自定义页面右侧的关于本站模块隐藏，正文区域自动铺满。
-          value: true
-        - $formkit: text
-          name: about_title
-          label: 侧栏标题
-          value: 关于本站
-        - $formkit: textarea
-          name: about_content
-          label: 侧栏内容
-          help: 留空时使用「页脚与备案」中配置的页脚描述，支持换行。
-          value: ""
+
     - group: categories
       label: 分类页
       formSchema:

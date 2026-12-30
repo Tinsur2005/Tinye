@@ -37,7 +37,14 @@
       </section>
     </th:block>
   </th:block>
-
+  <th:block th:if="${module.type == 'about'}">
+    <th:block th:with="aboutTitle=${!#strings.isEmpty(module.title) ? module.title : '关于本站'},aboutContent=${!#strings.isEmpty(module.about_content) ? module.about_content : theme.config.footer.description}">
+      <section class="widget" th:if="${!#strings.isEmpty(aboutTitle) or !#strings.isEmpty(aboutContent)}" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+        <h2 class="sidebar-title" th:if="${!#strings.isEmpty(aboutTitle)}" th:text="${aboutTitle}">关于本站</h2>
+        <p class="page-about-content" th:if="${!#strings.isEmpty(aboutContent)}" th:text="${aboutContent}">站点描述</p>
+      </section>
+    </th:block>
+  </th:block>
   <th:block th:if="${module.type == 'text' and !#strings.isEmpty(module.content)}">
     <section class="widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
       <h2 class="sidebar-title" th:if="${!#strings.isEmpty(module.title)}" th:text="${module.title}">自定义文本</h2>
