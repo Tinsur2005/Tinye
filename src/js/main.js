@@ -725,6 +725,159 @@ function repairProjectTables() {
   });
 }
 
+function parseProjectGithubRepo(article) {
+  const links = article.querySelectorAll('.project-hero .hero-actions a[href]');
+  for (const link of links) {
+    try {
+      const url = new URL(link.getAttribute('href'), location.origin);
+      if (!/(^|\.)github\.com$/i.test(url.hostname)) continue;
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (parts.length < 2) continue;
+      const owner = parts[0];
+      const repo = parts[1].replace(/\.git$/i, '');
+      if (owner && repo) return { owner, repo };
+    } catch {}
+  }
+  return null;
+}
+
+function isProjectMediaParagraph(element) {
+  if (!element || element.tagName !== 'P') return false;
+  let hasImage = false;
+  const allowed = node => {
+    if (node.nodeType === Node.TEXT_NODE) return !node.textContent.trim();
+    if (node.nodeName === 'IMG' || node.nodeName === 'BR') return true;
+    if (node.nodeName === 'A' && node.querySelector('img')) {
+      return [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE ? !child.textContent.trim() : child.nodeName === 'IMG');
+    }
+    return false;
+  };
+  for (const node of element.childNodes) {
+    if (!allowed(node)) return false;
+    if (node.nodeName === 'IMG' || node.querySelector?.('img')) hasImage = true;
+  }
+  return hasImage;
+}
+
+function isProjectShortText(element) {
+  if (!element || element.tagName !== 'P' || element.querySelector('img')) return false;
+  if (element.querySelector('h1,h2,h3,h4,ul,ol,pre,blockquote,table,div')) return false;
+  const text = element.textContent.trim();
+  return text.length > 0 && text.length <= 180 && !text.includes('\n');
+}
+
+function isProjectLinkNav(element) {
+  if (!element || element.tagName !== 'P' || element.querySelector('img')) return false;
+  const links = [...element.querySelectorAll('a')];
+  if (links.length < 2) return false;
+  const clone = element.cloneNode(true);
+  clone.querySelectorAll('a').forEach(link => link.remove());
+  if (clone.textContent.replace(/[\s·•|｜/、,，\-]+/g, '')) return false;
+  return element.textContent.replace(/\s+/g, '').length <= 260;
+}
+
+function githubHeadingSlug(text) {
+  return text.trim().toLowerCase()
+    .replace(/<[^>]*>/g, '')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s+/g, '-');
+}
+
+function enhanceProjectDetail() {
+  const content = document.querySelector('.project-detail-content');
+  if (!content) return;
+  content.classList.add('project-md-github');
+  const article = content.closest('article') || document;
+  const repo = parseProjectGithubRepo(article);
+  const rawRoot = repo ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/HEAD/` : '';
+  const blobRoot = repo ? `https://github.com/${repo.owner}/${repo.repo}/blob/HEAD/` : '';
+  if (repo) {
+    content.querySelectorAll('img[src]').forEach(img => {
+      const source = img.getAttribute('src') || '';
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(source) || !source) return;
+      const relative = source.replace(/^\/+/, '');
+      try {
+        img.setAttribute('src', new URL(relative, rawRoot).href);
+      } catch { return; }
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+    });
+    content.querySelectorAll('a[href]').forEach(link => {
+      const href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return;
+      const [rawPath, hash = ''] = href.split('#');
+      if (!rawPath) return;
+      const path = rawPath.replace(/^\.\//, '').replace(/^\/+/, '');
+      try {
+        const base = rawPath.endsWith('/') ? blobRoot.replace('/blob/', '/tree/') : blobRoot;
+        link.setAttribute('href', new URL(path, base).href + (hash ? `#${hash}` : ''));
+      } catch {}
+    });
+  }
+  const usedIds = new Map();
+  content.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(heading => {
+    if (heading.id) return;
+    const slug = githubHeadingSlug(heading.textContent) || 'section';
+    const count = usedIds.get(slug) || 0;
+    usedIds.set(slug, count + 1);
+    heading.id = count ? `${slug}-${count}` : slug;
+  });
+  const mediaParagraphs = [...content.querySelectorAll('p')].filter(isProjectMediaParagraph);
+  mediaParagraphs.forEach(paragraph => {
+    paragraph.classList.add('project-md-media');
+    const images = [...paragraph.querySelectorAll('img')];
+    images.forEach(img => {
+      let host = '';
+      try { host = new URL(img.getAttribute('src') || '', location.href).hostname; } catch {}
+      const smallBadge = images.length > 1 || img.hasAttribute('width') || img.hasAttribute('height') || /(^|\.)(shields\.io|badgen\.net)$/i.test(host);
+      if (smallBadge) img.setAttribute('data-no-lazy', '');
+    });
+  });
+  const children = [...content.children];
+  const first = children[0];
+  if (!first) return;
+  if (first.tagName === 'DIV' && first.querySelector('h1') && first.children.length <= 4) {
+    first.classList.add('project-md-center');
+    return;
+  }
+  const marks = [];
+  if (isProjectMediaParagraph(first)) {
+    const startsWithBadges = first.querySelectorAll('img').length > 1;
+    marks.push(first);
+    let index = 1;
+    let hasHeading = false;
+    let hasSubtitle = false;
+    if (children[index]?.tagName === 'H1') {
+      marks.push(children[index]);
+      hasHeading = true;
+      index++;
+    }
+    if (children[index] && isProjectShortText(children[index])) {
+      marks.push(children[index]);
+      hasSubtitle = true;
+      index++;
+    }
+    while (children[index] && marks.length < 6 && (isProjectMediaParagraph(children[index]) || isProjectLinkNav(children[index]))) {
+      marks.push(children[index]);
+      index++;
+    }
+    if (!(hasHeading || hasSubtitle || startsWithBadges)) return;
+  } else if (first.tagName === 'H1') {
+    if (!isProjectShortText(children[1])) return;
+    const badgeParagraph = children[2];
+    if (!isProjectMediaParagraph(badgeParagraph) || badgeParagraph.querySelectorAll('img').length < 2) return;
+    marks.push(first, children[1], badgeParagraph);
+    let index = 3;
+    while (children[index] && marks.length < 6 && (isProjectMediaParagraph(children[index]) || isProjectLinkNav(children[index]))) {
+      marks.push(children[index]);
+      index++;
+    }
+  } else {
+    return;
+  }
+  marks.forEach(element => element.classList.add('project-md-center'));
+}
+
 function enhanceArticle(signal) {
   const article = document.getElementById('article-content');
   if (!article) return;
@@ -1957,6 +2110,7 @@ function initializePage(isNavigation = false) {
   const progress = document.getElementById('reading-progress'); if (progress) { progress.hidden = true; progress.style.width = '0'; }
   initializeHeroTypewriter(pageAbort.signal);
   repairProjectTables();
+  enhanceProjectDetail();
   initializeLatestCommentPreviews();
   initializeUserModule();
   initializeProfilePage({ signal: pageAbort.signal, getCurrentUser: () => fetchCurrentUserDetail(), updateCurrentUser: setCurrentUserDetail, showToast });
