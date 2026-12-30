@@ -1,4 +1,5 @@
-import { cpSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { haloThemePlugin } from '@halo-dev/vite-plugin-halo-theme';
 import { defineConfig } from 'vite';
@@ -11,6 +12,16 @@ function copyGatewayTemplates() {
       const target = resolve(process.cwd(), 'templates');
       if (existsSync(source)) {
         cpSync(source, target, { recursive: true });
+        const gatewayCss = resolve(target, 'assets/gateway.css');
+        const gatewayLayout = resolve(target, 'gateway_fragments/layout.html');
+        if (existsSync(gatewayCss) && existsSync(gatewayLayout)) {
+          const hash = createHash('sha256').update(readFileSync(gatewayCss)).digest('hex').slice(0, 8);
+          const layout = readFileSync(gatewayLayout, 'utf8');
+          writeFileSync(
+            gatewayLayout,
+            layout.replace('${theme.spec.version}', `\${theme.spec.version + '-${hash}'}`)
+          );
+        }
       }
     },
   };
