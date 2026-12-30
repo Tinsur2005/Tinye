@@ -57,7 +57,7 @@
     </div>
   </section>
 
-  <div class="article-layout container article-content-reveal" th:attr="data-progress=${theme.config.post.enable_progress}">
+  <div class="article-layout container article-content-reveal" th:attr="data-progress=${theme.config.post.enable_progress}" th:with="postSidebarModules=${theme.config.post.sidebar_modules},hasPostSidebarModules=${!(postSidebarModules == null or #lists.isEmpty(postSidebarModules))},postSidebarEnabled=${theme.config.post.show_sidebar != false},postLegacyToc=${postSidebarEnabled and theme.config.post.show_toc},postLegacyLatest=${postSidebarEnabled and theme.config.post.show_latest_posts},postHasLegacySidebar=${postLegacyToc or postLegacyLatest},postHasSidebar=${postSidebarEnabled and (hasPostSidebarModules or postHasLegacySidebar)}" th:classappend="${postHasSidebar ? '' : ' no-sidebar'}">
     <article class="article-body" id="article-content" th:attr="data-enable-copy=${theme.config.post.enable_copy}">
       <div class="halo-content" th:utext="${post.content.content}">正文</div>
       <div class="article-tags" th:if="${theme.config.post.show_tags && !#lists.isEmpty(post.tags)}"><a th:each="tag : ${post.tags}" th:href="@{${tag.status.permalink}}" th:text="|# ${tag.spec.displayName}|">标签</a></div>
@@ -71,9 +71,14 @@
       </nav>
       <section class="comments-section" th:if="${theme.config.post.enable_comments && haloCommentEnabled && post.spec.allowComment}"><h2 th:text="${theme.config.post.comments_title}">参与讨论</h2><halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" /></section>
     </article>
-    <aside class="article-sidebar" th:classappend="${(theme.config.post.show_toc == false or theme.config.post.show_toc_mobile == false) and (theme.config.post.show_latest_posts == false or theme.config.post.show_latest_posts_mobile == false)} ? ' is-hidden-mobile' : ''">
-      <section class="widget toc-widget" th:classappend="${theme.config.post.show_toc_mobile == false} ? ' is-hidden-mobile' : ''" th:if="${theme.config.post.show_toc}"><h2 class="sidebar-title">文章目录</h2><nav class="toc" id="article-toc" aria-label="文章目录"><span class="muted">正在生成目录…</span></nav></section>
-      <section class="widget" th:classappend="${theme.config.post.show_latest_posts_mobile == false} ? ' is-hidden-mobile' : ''" th:if="${theme.config.post.show_latest_posts}" th:with="latestPosts=${postFinder.list({ page: 1, size: theme.config.post.latest_posts_count, sort: {'spec.publishTime,desc'} })}"><h2 class="sidebar-title">最新发布</h2><ol class="latest-list"><li class="latest-item" th:each="item : ${latestPosts.items}"><a th:href="@{${item.status.permalink}}"><span class="latest-text" th:text="${item.spec.title}">文章标题</span><span class="latest-meta" th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime, 'yyyy-MM-dd')}">发布日期</span></a></li><li class="muted" th:if="${latestPosts == null || #lists.isEmpty(latestPosts.items)}">暂无文章。</li></ol></section>
+    <aside class="article-sidebar" th:if="${postHasSidebar}" th:classappend="${!hasPostSidebarModules and (theme.config.post.show_toc == false or theme.config.post.show_toc_mobile == false) and (theme.config.post.show_latest_posts == false or theme.config.post.show_latest_posts_mobile == false) ? ' is-hidden-mobile' : ''}">
+      <th:block th:if="${hasPostSidebarModules}">
+        <th:block th:with="sidebarModules=${postSidebarModules},sidebarPageKind='post'"><include src="sidebar-modules.html" /></th:block>
+      </th:block>
+      <th:block th:if="${!hasPostSidebarModules}">
+        <section class="widget toc-widget" th:classappend="${theme.config.post.show_toc_mobile == false ? ' is-hidden-mobile' : ''}" th:if="${theme.config.post.show_toc}"><h2 class="sidebar-title">文章目录</h2><nav class="toc" id="article-toc" aria-label="文章目录"><span class="muted">正在生成目录…</span></nav></section>
+        <section class="widget" th:classappend="${theme.config.post.show_latest_posts_mobile == false ? ' is-hidden-mobile' : ''}" th:if="${theme.config.post.show_latest_posts}" th:with="latestPosts=${postFinder.list({ page: 1, size: theme.config.post.latest_posts_count, sort: {'spec.publishTime,desc'} })}"><h2 class="sidebar-title">最新发布</h2><ol class="latest-list"><li class="latest-item" th:each="item : ${latestPosts.items}"><a th:href="@{${item.status.permalink}}"><span class="latest-text" th:text="${item.spec.title}">文章标题</span><span class="latest-meta" th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime, 'yyyy-MM-dd')}">发布日期</span></a></li><li class="muted" th:if="${latestPosts == null || #lists.isEmpty(latestPosts.items)}">暂无文章。</li></ol></section>
+      </th:block>
     </aside>
   </div>
   </main>

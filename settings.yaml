@@ -938,6 +938,11 @@ spec:
           label: 显示文章封面
           value: true
         - $formkit: switch
+          name: show_sidebar
+          label: 显示文章页侧栏
+          help: 关闭后文章页不显示右侧侧栏，正文区域自动铺满。
+          value: true
+        - $formkit: switch
           name: show_toc
           label: 显示文章目录
           value: true
@@ -969,6 +974,90 @@ spec:
           value: 4
           min: 1
           max: 10
+        - $formkit: array
+          name: sidebar_modules
+          label: 文章页侧边栏模块
+          help: 留空时沿用上方关于文章目录、最新发布的旧版设置；添加模块后按列表顺序显示，并取代旧版侧边栏设置。
+          value: []
+          addLabel: 添加侧栏模块
+          emptyText: 尚未添加模块，当前沿用旧版侧边栏设置
+          itemLabels:
+            - { type: text, label: "$value.type" }
+            - { type: text, label: "$value.title" }
+          children:
+            - $formkit: select
+              name: type
+              label: 模块类型
+              value: toc
+              options:
+                - { label: 文章目录, value: toc }
+                - { label: 最新发布, value: latest_posts }
+                - { label: 常用标签, value: tags }
+                - { label: 博客统计, value: stats }
+                - { label: 自定义文本, value: text }
+                - { label: 自定义图片, value: image }
+                - { label: 自定义链接, value: link }
+            - $formkit: text
+              name: title
+              label: 模块标题
+              help: 文章目录、最新发布、常用标签和博客统计留空时使用默认标题；自定义文本、图片和链接留空时不显示标题。
+              value: ""
+            - $formkit: switch
+              name: mobile
+              label: 移动端显示
+              value: true
+            - $formkit: number
+              name: latest_count
+              label: 最新发布数量
+              if: "$value.type === 'latest_posts'"
+              value: 4
+              min: 1
+              max: 10
+            - $formkit: number
+              name: tag_count
+              label: 常用标签数量
+              if: "$value.type === 'tags'"
+              value: 12
+              min: 1
+              max: 40
+            - $formkit: textarea
+              name: content
+              label: 文本内容
+              help: 支持换行；内容为空时模块自动隐藏。
+              if: "$value.type === 'text'"
+              value: ""
+            - $formkit: attachment
+              name: image
+              label: 图片
+              help: 未选择图片时模块自动隐藏。
+              if: "$value.type === 'image'"
+              value: ""
+            - $formkit: text
+              name: image_alt
+              label: 图片说明（alt）
+              help: 可选，用于无障碍阅读和图片加载失败提示。
+              if: "$value.type === 'image'"
+              value: ""
+            - $formkit: text
+              name: link_text
+              label: 链接文字
+              help: 留空时显示链接地址。
+              if: "$value.type === 'link'"
+              value: ""
+            - $formkit: text
+              name: url
+              label: 跳转链接
+              help: 自定义图片可填写跳转地址，也可以留空；自定义链接需填写链接地址。
+              if: "$value.type === 'image' || $value.type === 'link'"
+              value: ""
+            - $formkit: select
+              name: target
+              label: 打开方式
+              if: "$value.type === 'image' || $value.type === 'link'"
+              value: _self
+              options:
+                - { label: 本页打开, value: _self }
+                - { label: 新标签页打开, value: _blank }
         - $formkit: switch
           name: show_views
           label: 显示访问量
@@ -998,9 +1087,98 @@ spec:
       label: 独立页面
       formSchema:
         - $formkit: switch
+          name: show_sidebar
+          label: 显示独立页面侧栏
+          help: 关闭后独立页面不显示右侧侧栏，正文区域自动铺满。
+          value: true
+        - $formkit: array
+          name: sidebar_modules
+          label: 独立页面侧边栏模块
+          help: 留空时沿用下方「关于本站」旧版设置；添加模块后按列表顺序显示，并取代旧版侧栏设置。
+          value: []
+          addLabel: 添加侧栏模块
+          emptyText: 尚未添加模块，当前沿用旧版「关于本站」设置
+          itemLabels:
+            - { type: text, label: "$value.type" }
+            - { type: text, label: "$value.title" }
+          children:
+            - $formkit: select
+              name: type
+              label: 模块类型
+              value: latest_posts
+              options:
+                - { label: 最新发布, value: latest_posts }
+                - { label: 常用标签, value: tags }
+                - { label: 博客统计, value: stats }
+                - { label: 自定义文本, value: text }
+                - { label: 自定义图片, value: image }
+                - { label: 自定义链接, value: link }
+            - $formkit: text
+              name: title
+              label: 模块标题
+              help: 最新发布、常用标签和博客统计留空时使用默认标题；自定义文本、图片和链接留空时不显示标题。
+              value: ""
+            - $formkit: switch
+              name: mobile
+              label: 移动端显示
+              value: true
+            - $formkit: number
+              name: latest_count
+              label: 最新发布数量
+              if: "$value.type === 'latest_posts'"
+              value: 4
+              min: 1
+              max: 10
+            - $formkit: number
+              name: tag_count
+              label: 常用标签数量
+              if: "$value.type === 'tags'"
+              value: 12
+              min: 1
+              max: 40
+            - $formkit: textarea
+              name: content
+              label: 文本内容
+              help: 支持换行；内容为空时模块自动隐藏。
+              if: "$value.type === 'text'"
+              value: ""
+
+            - $formkit: attachment
+              name: image
+              label: 图片
+              help: 未选择图片时模块自动隐藏。
+              if: "$value.type === 'image'"
+              value: ""
+            - $formkit: text
+              name: image_alt
+              label: 图片说明（alt）
+              help: 可选，用于无障碍阅读和图片加载失败提示。
+              if: "$value.type === 'image'"
+              value: ""
+            - $formkit: text
+              name: link_text
+              label: 链接文字
+              help: 留空时显示链接地址。
+              if: "$value.type === 'link'"
+              value: ""
+            - $formkit: text
+              name: url
+              label: 跳转链接
+              help: 自定义图片可填写跳转地址，也可以留空；自定义链接需填写链接地址。
+              if: "$value.type === 'image' || $value.type === 'link'"
+              value: ""
+            - $formkit: select
+              name: target
+              label: 打开方式
+              if: "$value.type === 'image' || $value.type === 'link'"
+              value: _self
+              options:
+                - { label: 本页打开, value: _self }
+                - { label: 新标签页打开, value: _blank }
+        - $formkit: switch
           name: show_about_sidebar
           label: 显示「关于本站」侧栏
-          help: 关闭后独立自定义页面右侧的关于本站模块隐藏，正文区域自动铺满。
+          help: 仅在未添加侧边栏模块时生效；关闭后独立自定义页面右侧的关于本站模块隐藏，正文区域自动铺满。
           value: true
         - $formkit: text
           name: about_title
@@ -1011,7 +1189,6 @@ spec:
           label: 侧栏内容
           help: 留空时使用「页脚与备案」中配置的页脚描述，支持换行。
           value: ""
-
     - group: categories
       label: 分类页
       formSchema:

@@ -1,0 +1,67 @@
+<th:block th:each="module : ${sidebarModules}">
+  <th:block th:if="${module.type == 'toc' and sidebarPageKind == 'post'}">
+    <section class="widget toc-widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+      <h2 class="sidebar-title" th:text="${!#strings.isEmpty(module.title) ? module.title : '文章目录'}">文章目录</h2>
+      <nav class="toc" id="article-toc" aria-label="文章目录"><span class="muted">正在生成目录…</span></nav>
+    </section>
+  </th:block>
+  <th:block th:if="${module.type == 'latest_posts'}">
+    <section class="widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}" th:with="latestCount=${module.latest_count != null ? module.latest_count : 4},latestPosts=${postFinder.list({ page: 1, size: latestCount, sort: {'spec.publishTime,desc'} })}">
+      <h2 class="sidebar-title" th:text="${!#strings.isEmpty(module.title) ? module.title : '最新发布'}">最新发布</h2>
+      <ol class="latest-list">
+        <li class="latest-item" th:each="item : ${latestPosts.items}">
+          <a th:href="@{${item.status.permalink}}"><span class="latest-text" th:text="${item.spec.title}">文章标题</span><span class="latest-meta" th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime, 'yyyy-MM-dd')}">发布日期</span></a>
+        </li>
+        <li class="muted" th:if="${latestPosts == null || #lists.isEmpty(latestPosts.items)}">暂无文章。</li>
+      </ol>
+    </section>
+  </th:block>
+  <th:block th:if="${module.type == 'tags'}">
+    <th:block th:with="tagCount=${module.tag_count != null ? module.tag_count : 12},tagPage=${tagFinder.list(1, tagCount)}">
+      <section class="widget" th:if="${tagPage != null and !#lists.isEmpty(tagPage.items)}" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+        <h2 class="sidebar-title" th:text="${!#strings.isEmpty(module.title) ? module.title : '常用标签'}">常用标签</h2>
+        <div class="tag-list"><a th:each="tag : ${tagPage.items}" th:if="${tag.postCount > 0}" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}">标签</a></div>
+      </section>
+    </th:block>
+  </th:block>
+  <th:block th:if="${module.type == 'stats'}">
+    <th:block th:with="stats=${siteStatsFinder.getStats()},tagStats=${tagFinder.list(1,1)}">
+      <section class="widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+        <h2 class="sidebar-title" th:text="${!#strings.isEmpty(module.title) ? module.title : '博客统计'}">博客统计</h2>
+        <div class="stats-grid">
+          <div><div class="stat-value" th:text="${stats.post}">0</div><div class="stat-label">发布文章</div></div>
+          <div><div class="stat-value" th:text="${stats.category}">0</div><div class="stat-label">文章分类</div></div>
+          <div><div class="stat-value" th:text="${tagStats.total}">0</div><div class="stat-label">内容标签</div></div>
+          <div><div class="stat-value" th:text="${stats.visit}">0</div><div class="stat-label">累计阅读</div></div>
+        </div>
+      </section>
+    </th:block>
+  </th:block>
+
+  <th:block th:if="${module.type == 'text' and !#strings.isEmpty(module.content)}">
+    <section class="widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+      <h2 class="sidebar-title" th:if="${!#strings.isEmpty(module.title)}" th:text="${module.title}">自定义文本</h2>
+      <p class="page-about-content sidebar-custom-text" th:text="${module.content}">文本内容</p>
+    </section>
+  </th:block>
+  <th:block th:if="${module.type == 'image' and !#strings.isEmpty(module.image)}">
+    <section class="widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+      <h2 class="sidebar-title" th:if="${!#strings.isEmpty(module.title)}" th:text="${module.title}">自定义图片</h2>
+      <figure class="sidebar-image">
+        <a th:if="${!#strings.isEmpty(module.url)}" th:href="@{${module.url}}" th:target="${module.target == '_blank' ? '_blank' : null}" th:rel="${module.target == '_blank' ? 'noopener noreferrer' : null}">
+          <img th:src="${module.image}" th:alt="${module.image_alt ?: ''}" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" />
+        </a>
+        <img th:unless="${!#strings.isEmpty(module.url)}" th:src="${module.image}" th:alt="${module.image_alt ?: ''}" th:attr="loading=${theme.config.appearance.enable_image_lazy == false ? 'eager' : 'lazy'}" decoding="async" />
+      </figure>
+    </section>
+  </th:block>
+  <th:block th:if="${module.type == 'link' and !#strings.isEmpty(module.url)}">
+    <section class="widget sidebar-link-widget" th:classappend="${module.mobile == false ? ' is-hidden-mobile' : ''}">
+      <h2 class="sidebar-title" th:if="${!#strings.isEmpty(module.title)}" th:text="${module.title}">自定义链接</h2>
+      <a class="sidebar-link" th:href="@{${module.url}}" th:target="${module.target == '_blank' ? '_blank' : null}" th:rel="${module.target == '_blank' ? 'noopener noreferrer' : null}">
+        <span th:text="${!#strings.isEmpty(module.link_text) ? module.link_text : module.url}">链接文字</span>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </a>
+    </section>
+  </th:block>
+</th:block>

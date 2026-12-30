@@ -48,8 +48,16 @@ img.lazy-media-pending.lazy-media-fluid{width:100%;height:auto;aspect-ratio:16/1
 img.lazy-media-reveal{animation:lazy-media-reveal .42s cubic-bezier(.22,1,.36,1)}
 img.lazy-media-failed{background-color:var(--surface-soft);color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
 @keyframes lazy-media-reveal{from{opacity:.45;filter:blur(5px) saturate(.75)}to{opacity:1;filter:none}}
-.article-layout.no-sidebar{grid-template-columns:minmax(0,1fr)}
-.page-about-content{color:var(--muted);font-size:var(--fs-sm);line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
+.article-layout.no-sidebar,.article-layout:not(:has(>.article-sidebar > .widget)){grid-template-columns:minmax(0,1fr)}
+.page-about-content,.sidebar-custom-text{color:var(--muted);font-size:var(--fs-sm);line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
+.sidebar-image{margin:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);line-height:0}
+.sidebar-image a{display:block}
+.sidebar-image img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;transition:transform .3s}
+.sidebar-image a:hover img{transform:scale(1.02)}
+.sidebar-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:var(--fs-sm);line-height:1.6;transition:border-color .2s,background-color .2s,color .2s}
+.sidebar-link:hover{border-color:var(--accent);background:var(--surface-soft);color:var(--accent)}
+.sidebar-link span{min-width:0;overflow-wrap:anywhere}
+.sidebar-link .icon{width:16px;height:16px;flex:0 0 16px}
 .project-detail-content.project-md-github{color:var(--ink);line-height:1.7}
 .project-detail-content.project-md-github p,.project-detail-content.project-md-github li{color:var(--ink)}
 .project-detail-content.project-md-github>:first-child{margin-top:0}
@@ -213,6 +221,10 @@ html.announcement-open,html.announcement-open body{overflow:hidden}
 }
 @media(max-width:820px){
   .code-window.is-hidden-mobile{display:none}
+  .article-sidebar{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
   .article-sidebar.is-hidden-mobile,.article-sidebar>.is-hidden-mobile{display:none}
-  .article-sidebar:has(>.widget.is-hidden-mobile){grid-template-columns:1fr}
+  .article-sidebar:not(:has(>.widget:not(.is-hidden-mobile):not([hidden]))){display:none}
+}
+@media(max-width:600px){
+  .article-sidebar{grid-template-columns:1fr}
 }

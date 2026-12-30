@@ -5,9 +5,14 @@
     <th:block th:if="${theme.config.seo.enable_og}"><meta property="og:type" content="website" /><meta property="og:title" th:content="${singlePage.spec.title}" /><meta property="og:url" th:content="|${site.url}${singlePage.status.permalink}|" /><meta property="og:image" th:if="${!#strings.isEmpty(singlePage.spec.cover)}" th:content="${singlePage.spec.cover}" /></th:block>
   </template>
   <section class="page-head container" aria-label="页面标题"><h1 th:text="${singlePage.spec.title}">页面标题</h1><p th:if="${!#strings.isEmpty(singlePage.status.excerpt)}" th:text="${singlePage.status.excerpt}">页面摘要</p></section>
-  <main class="article-layout container" id="main-content" th:classappend="${theme.config.page.show_about_sidebar ? '' : ' no-sidebar'}">
+  <main class="article-layout container" id="main-content" th:with="pageSidebarModules=${theme.config.page.sidebar_modules},hasPageSidebarModules=${!(pageSidebarModules == null or #lists.isEmpty(pageSidebarModules))},pageSidebarEnabled=${theme.config.page.show_sidebar != false},pageAboutTitle=${!#strings.isEmpty(theme.config.page.about_title) ? theme.config.page.about_title : '关于本站'},pageAboutContent=${!#strings.isEmpty(theme.config.page.about_content) ? theme.config.page.about_content : theme.config.footer.description},pageLegacyAbout=${pageSidebarEnabled and theme.config.page.show_about_sidebar and (!#strings.isEmpty(pageAboutTitle) or !#strings.isEmpty(pageAboutContent))},pageHasSidebar=${pageSidebarEnabled and (hasPageSidebarModules or pageLegacyAbout)}" th:classappend="${pageHasSidebar ? '' : ' no-sidebar'}">
     <article class="article-body" id="article-content" th:attr="data-enable-copy=${theme.config.post.enable_copy}"><div class="halo-content" th:utext="${singlePage.content.content}">页面正文</div></article>
-    <aside class="article-sidebar" th:if="${theme.config.page.show_about_sidebar}" th:with="pageAboutTitle=${!#strings.isEmpty(theme.config.page.about_title) ? theme.config.page.about_title : '关于本站'},pageAboutContent=${!#strings.isEmpty(theme.config.page.about_content) ? theme.config.page.about_content : theme.config.footer.description}"><section class="widget"><h2 class="sidebar-title" th:if="${!#strings.isEmpty(pageAboutTitle)}" th:text="${pageAboutTitle}">关于本站</h2><p class="page-about-content" th:if="${!#strings.isEmpty(pageAboutContent)}" th:text="${pageAboutContent}">站点描述</p></section></aside>
+    <aside class="article-sidebar" th:if="${pageHasSidebar}">
+      <th:block th:if="${hasPageSidebarModules}">
+        <th:block th:with="sidebarModules=${pageSidebarModules},sidebarPageKind='page'"><include src="sidebar-modules.html" /></th:block>
+      </th:block>
+      <section class="widget" th:if="${!hasPageSidebarModules and pageLegacyAbout}"><h2 class="sidebar-title" th:if="${!#strings.isEmpty(pageAboutTitle)}" th:text="${pageAboutTitle}">关于本站</h2><p class="page-about-content" th:if="${!#strings.isEmpty(pageAboutContent)}" th:text="${pageAboutContent}">站点描述</p></section>
+    </aside>
     <section class="comments-section" th:if="${theme.config.post.enable_comments && haloCommentEnabled && singlePage.spec.allowComment}" style="grid-column:1/-1"><h2 th:text="${theme.config.post.comments_title}">参与讨论</h2><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" /></section>
   </main>
 </include>
