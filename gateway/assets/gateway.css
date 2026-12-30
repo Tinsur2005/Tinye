@@ -377,6 +377,11 @@ body {
   color: var(--tw-accent-hover);
 }
 
+.tinye-gateway-page .halo-form .form-item-group {
+  display: flex;
+  flex-direction: column;
+}
+
 .tinye-gateway-page .halo-form .form-item-compact {
   display: flex;
   flex-direction: row;
@@ -586,21 +591,25 @@ body {
   border-top: 1px solid var(--tw-line);
 }
 
-.tinye-auth-extra .signup-notice-content {
+.tinye-auth-extra .signup-notice-content,
+.tinye-auth-extra .login-notice-content {
   margin: 0;
+  padding: 0;
   color: var(--tw-muted);
   font-size: 13px;
   line-height: 1.6;
   text-align: center;
 }
 
-.tinye-auth-extra .signup-notice-content a {
+.tinye-auth-extra .signup-notice-content a,
+.tinye-auth-extra .login-notice-content a {
   color: var(--tw-accent);
   font-weight: 600;
   text-decoration: none;
 }
 
-.tinye-auth-extra .signup-notice-content a:hover {
+.tinye-auth-extra .signup-notice-content a:hover,
+.tinye-auth-extra .login-notice-content a:hover {
   color: var(--tw-accent-hover);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -703,10 +712,18 @@ html.tinye-gateway-embedded .tinye-gateway-page {
 html.tinye-gateway-embedded .gateway-wrapper.tinye-auth-wrapper {
   min-height: 0;
   padding: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
 }
 
 html.tinye-gateway-embedded .tinye-auth-brand {
+  display: inline-flex;
+}
+
+html.tinye-gateway-embedded .tinye-auth-extra .returntosite-content {
   display: none;
 }
 

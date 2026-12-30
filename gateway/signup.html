@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html
+  xmlns:th="http://www.thymeleaf.org"
+  th:replace="~{gateway_fragments/layout :: layout(title = |#{title} - ${site.title}|, head = null, body = ~{::body})}"
+>
+  <th:block th:fragment="body">
+    <div class="gateway-wrapper tinye-auth-wrapper">
+      <a
+        class="tinye-auth-brand"
+        th:href="@{/}"
+        rel="home"
+        th:aria-label="|${site.title}首页|"
+        th:with="brandMode=${#strings.isEmpty(theme.config.navigation.brand_mode) ? 'text' : theme.config.navigation.brand_mode},brandLogo=${!#strings.isEmpty(theme.config.navigation.brand_logo) ? theme.config.navigation.brand_logo : site.logo}"
+      >
+        <img
+          class="tinye-auth-brand-logo"
+          th:if="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"
+          th:src="${brandLogo}"
+          th:alt="${site.title}"
+        />
+        <span
+          class="tinye-auth-brand-name"
+          th:unless="${brandMode == 'image' and !#strings.isEmpty(brandLogo)}"
+        >
+          <span th:text="${!#strings.isEmpty(theme.config.navigation.brand_text) ? theme.config.navigation.brand_text : site.title}">Tinye</span>
+          <span class="tinye-auth-brand-dot" th:text="${!#strings.isEmpty(theme.config.navigation.brand_suffix) ? theme.config.navigation.brand_suffix : '.'}">.</span>
+        </span>
+      </a>
+
+      <main class="tinye-auth-card">
+        <header class="tinye-auth-head">
+          <h1 th:text="#{title}">注册</h1>
+          <p>加入 <span th:text="${site.title}">TinsurBlog</span></p>
+        </header>
+
+        <div class="halo-form-wrapper">
+          <form th:replace="~{gateway_fragments/signup::form}"></form>
+          <div th:replace="~{gateway_fragments/common::socialAuthProviders}"></div>
+        </div>
+
+        <div class="tinye-auth-extra">
+          <div th:replace="~{gateway_fragments/common::loginNoticeContent}"></div>
+          <div th:replace="~{gateway_fragments/common::returnToSiteContent}"></div>
+          <div th:replace="~{gateway_fragments/common::languageSwitcher}"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const embedded =
+          new URLSearchParams(location.search).get('embed') === '1' || window.self !== window.top;
+        if (!embedded) return;
+
+        const isThirdPartyLogin = form => {
+          if (!form) return false;
+          if (form.classList.contains('social-auth-provider-form')) return true;
+          const action = form.getAttribute('action') || '';
+          return /\/login\/social\/|\/oauth2?\//i.test(action);
+        };
+
+        const redirectToTop = form => {
+          if (isThirdPartyLogin(form)) form.setAttribute('target', '_top');
+        };
+
+        document.querySelectorAll('form.social-auth-provider-form, form[action]').forEach(redirectToTop);
+        document.addEventListener(
+          'submit',
+          event => {
+            const form = event.target?.closest?.('form') || event.target;
+            redirectToTop(form);
+          },
+          true
+        );
+      })();
+    </script>
+  </th:block>
+</html>
